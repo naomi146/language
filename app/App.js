@@ -10,6 +10,7 @@ import { wrongListFrom } from './review.js';
 import { BOOKMARK_SECTIONS, bookmarkCount, bookmarkedRefs, groupBookmarks, isBookmarked } from './bookmarks.js';
 import { LANGS, QUIZ_CATEGORIES } from './types.js';
 import { initCloud, onSyncState } from './cloud.js';
+import * as account from './account.js';
 import { speak, speakLines, stopSpeaking } from './speech.js';
 import { ChapterJump, ChipRow, Icon, LETTERS, PageJump, Pagination, Practice, Segmented } from './ui.js';
 import { BACKGROUNDS, OUTFIT_COST, OUTFITS, OutfitThumb, PETS, PetArt, PetBackground } from './pets.js';
@@ -79,7 +80,7 @@ const SEC = {
     videos: { label: '影片', glyph: '影', hint: '精選 YouTube 學習影片' },
     novels: { label: '小說', glyph: '說', hint: '分級讀本，一章一章讀' },
     quiz: { label: '測驗', glyph: '測', hint: '每份 10 題四選一，自動存成績' },
-    review: { label: '待複習', glyph: '複', hint: '測驗答錯的單字' },
+    review: { label: '待複習', glyph: '複', hint: '答錯的單字與錯題集' },
     bookmarks: { label: '重點標記', glyph: '標', hint: '你加星號的項目' },
     stats: { label: '統計與備份', glyph: '計', hint: '每日進度、成績、單字統計、備份' },
     pets: { label: '我的寵物', glyph: '寵', hint: '完成單元得點數，兌換服裝' },
@@ -180,6 +181,18 @@ export default function App() {
     const [playingKey, setPlayingKey] = useState(null);
     const [sync, setSync] = useState({ state: 'connecting', err: '' });
     const [pets, setPets] = useState(() => api.loadPets());
+    const [mistakes, setMistakes] = useState(() => api.loadMistakes());
+    const [acct, setAcct] = useState(() => account.accountInfo());
+    const [acctMode, setAcctMode] = useState('login');
+    const [acctUid, setAcctUid] = useState('');
+    const [acctPw, setAcctPw] = useState('');
+    const [acctPw2, setAcctPw2] = useState('');
+    const [acctBusy, setAcctBusy] = useState(false);
+    const [acctMsg, setAcctMsg] = useState('');
+    const [pwChange, setPwChange] = useState(null);
+    const [reviewTab, setReviewTab] = useState('words');
+    const [mistakeCat, setMistakeCat] = useState('all');
+    const [retry, setRetry] = useState({});
     const [petBounce, setPetBounce] = useState(0);
     const [buying, setBuying] = useState(null);
     const [petPickOpen, setPetPickOpen] = useState(false);
@@ -242,6 +255,7 @@ export default function App() {
         setActivity(d.activity);
         setBookmarks(d.bookmarks);
         setPets(api.loadPets());
+        setMistakes(api.loadMistakes());
     }, []);
     useEffect(() => {
         void Promise.all([api.loadProgress(), api.loadQuizResults()]).then(([prog, results]) => {
@@ -252,10 +266,13 @@ export default function App() {
         void api.loadWordStats().then(setWordStats);
         const off = onSyncState((state, err) => setSync({ state, err }));
         void initCloud(applyLocal);
+        const offAcct = account.onAccount(() => setAcct(account.accountInfo()));
+        account.initAccount(applyLocal);
         const onBytes = (key, bytes) => setLoadingBytes((b) => ({ ...b, [key]: bytes }));
         byteListeners.add(onBytes);
         return () => {
             off();
+            offAcct();
             byteListeners.delete(onBytes);
         };
     }, [applyLocal]);
@@ -416,7 +433,9 @@ export default function App() {
     }, [progress, points, activePet, toast]);
     const updatePets = (fn) => setPets((prev) => api.savePets(fn(prev)));
     // 待複習數量、重點標記數量（目前語言）
-    const reviewCount = wrongListFrom(wordStats, progress, lang).length;
+    const openMistakeList = api.openMistakes(mistakes, lang);
+    const wordReviewCount = wrongListFrom(wordStats, progress, lang).length;
+    const reviewCount = wordReviewCount + openMistakeList.length;
     const bookmarkTotal = bookmarkCount(bookmarks, lang);
     const toggleBookmark = (s, itemKey) => {
         const next = !isBookmarked(bookmarks, lang, s, itemKey);
@@ -945,6 +964,11 @@ export default function App() {
             .map((question, i) => (question.wordKey ? { wordKey: question.wordKey, correct: q.picked[i] === question.answer } : null))
             .filter((v) => v !== null);
         api.saveQuiz(result, wordAnswers);
+        if (q.category !== 'words') {
+            setMistakes(api.recordMistakes(lang, q.category, q.questions
+                .map((question, i) => ({ ...question, picked: q.picked[i] }))
+                .filter((question) => !question.wordKey)));
+        }
         setActivity(api.recordActivity({
             id: quizEventId(result),
             date: dateKey(new Date(result.createdAt)),
@@ -1171,20 +1195,85 @@ export default function App() {
                     React.createElement(Icon, { name: "check" }),
                     React.createElement("span", null, "\u6A19\u8A18\u70BA\u5DF2\u5B78\u6703")))));
     })));
+    const CAT_NAME = { grammar: '文法', listening: '聽力', reading: '閱讀', words: '單字' };
+    const renderMistakes = () => {
+        const cats = ['grammar', 'listening', 'reading'].filter((c) => openMistakeList.some((m) => m.category === c));
+        const list = mistakeCat === 'all' ? openMistakeList : openMistakeList.filter((m) => m.category === mistakeCat);
+        if (openMistakeList.length === 0) {
+            return (React.createElement("div", { className: "empty happy" },
+                React.createElement(PetArt, { pet: activePet.id, equipped: activeEquip, size: 100 }),
+                React.createElement("p", null, "\u76EE\u524D\u6C92\u6709\u6587\u6CD5\u3001\u807D\u529B\u6216\u95B1\u8B80\u7684\u932F\u984C\u3002\u6E2C\u9A57\u7B54\u932F\u7684\u984C\u76EE\u6703\u81EA\u52D5\u6536\u9032\u9019\u88E1\u3002")));
+        }
+        return (React.createElement(React.Fragment, null,
+            cats.length > 1 && (React.createElement(ChipRow, { label: "\u932F\u984C\u5206\u985E", value: mistakeCat, onChange: setMistakeCat, options: [
+                    { value: 'all', label: '全部', count: openMistakeList.length },
+                    ...cats.map((c) => ({ value: c, label: CAT_NAME[c] ?? c, count: openMistakeList.filter((m) => m.category === c).length })),
+                ] })),
+            React.createElement("ol", { className: "mistake-list" }, list.map((m) => {
+                const tried = retry[m.id];
+                const practicing = tried !== undefined;
+                const answered = practicing && tried >= 0;
+                return (React.createElement("li", { key: m.id, className: "mistake" },
+                    React.createElement("div", { className: "mistake-head" },
+                        React.createElement("span", { className: "tag" }, CAT_NAME[m.category] ?? m.category),
+                        m.level && React.createElement("span", { className: "tag soft" }, m.level),
+                        React.createElement("span", { className: "tag warn" },
+                            "\u7B54\u932F ",
+                            m.wrongCount,
+                            " \u6B21")),
+                    React.createElement("p", { className: "mistake-q" }, m.q),
+                    m.audioText && (React.createElement("button", { type: "button", className: "btn sm", onClick: () => speak(m.audioText, ttsLocale) },
+                        React.createElement(Icon, { name: "speaker", size: 16 }),
+                        " \u64AD\u653E\u97F3\u6A94")),
+                    React.createElement("div", { className: "opts" }, m.options.map((o, oi) => {
+                        let cls = 'opt';
+                        if (!practicing)
+                            cls += oi === m.answer ? ' ok' : oi === m.picked ? ' ng' : ' dim';
+                        else if (answered)
+                            cls += oi === m.answer ? ' ok' : oi === tried ? ' ng' : ' dim';
+                        return (React.createElement("button", { key: oi, type: "button", className: cls, disabled: !practicing || answered, onClick: () => setRetry((r) => ({ ...r, [m.id]: oi })) },
+                            React.createElement("span", { className: "opt-l" }, 'ABCD'[oi] ?? oi + 1),
+                            React.createElement("span", { className: "opt-t", lang: lang }, o),
+                            !practicing && oi === m.picked && oi !== m.answer && React.createElement("span", { className: "opt-note" }, "\u4F60\u9078\u7684")));
+                    })),
+                    (!practicing || answered) && (React.createElement(React.Fragment, null,
+                        answered && (React.createElement("p", { className: tried === m.answer ? 'fb ok' : 'fb ng' }, tried === m.answer ? '答對了！' : `還不對，正確答案是 ${'ABCD'[m.answer]}。`)),
+                        m.explain && React.createElement("p", { className: "muted" }, m.explain),
+                        m.source && React.createElement("p", { className: "muted small" },
+                            "\u51FA\u8655\uFF1A",
+                            m.source))),
+                    React.createElement("div", { className: "mistake-actions" },
+                        !practicing ? (React.createElement("button", { type: "button", className: "btn", onClick: () => setRetry((r) => ({ ...r, [m.id]: -1 })) },
+                            React.createElement(Icon, { name: "refresh", size: 16 }),
+                            " \u906E\u4F4F\u7B54\u6848\u518D\u7DF4\u4E00\u6B21")) : (React.createElement("button", { type: "button", className: "btn", onClick: () => setRetry((r) => {
+                                const n = { ...r };
+                                delete n[m.id];
+                                return n;
+                            }) }, "\u770B\u7B54\u6848")),
+                        React.createElement("button", { type: "button", className: "btn done-btn", onClick: () => setMistakes(api.setMistakeMastered(m.id, true)) },
+                            React.createElement(Icon, { name: "check", size: 16 }),
+                            " \u5DF2\u638C\u63E1"))));
+            }))));
+    };
     const renderReview = () => {
         const wordsData = loaded[`${lang}-words`];
         const words = (wordsData?.items ?? []);
         const wordByKey = new Map(words.map((w) => [w.key, w]));
         const wrongList = wrongListFrom(wordStats, progress, lang);
+        const tab = reviewTab;
         return (React.createElement("div", { className: "panel" },
             React.createElement("div", { className: "panel-head" },
                 React.createElement("div", null,
-                    React.createElement("h3", null,
-                        wrongList.length,
-                        " \u500B\u55AE\u5B57\u5F85\u8907\u7FD2"),
-                    React.createElement("p", { className: "muted small" }, "\u6E2C\u9A57\u7B54\u932F\u7684\u55AE\u5B57\u6703\u51FA\u73FE\u5728\u9019\u88E1\uFF1B\u6A19\u8A18\u70BA\u5DF2\u5B78\u6703\u6216\u5728\u6E2C\u9A57\u4E2D\u7B54\u5C0D\u5F8C\u81EA\u52D5\u79FB\u51FA\u3002")),
+                    React.createElement("h3", null, tab === 'words' ? `${wrongList.length} 個單字待複習` : `錯題集 ${openMistakeList.length} 題`),
+                    React.createElement("p", { className: "muted small" }, tab === 'words'
+                        ? '測驗答錯的單字會出現在這裡；標記為已學會或在測驗中答對後自動移出。'
+                        : '文法、聽力、閱讀測驗答錯的題目；按「已掌握」或之後測驗再遇到時答對就會移出。')),
                 React.createElement("button", { type: "button", className: "btn primary", onClick: () => selectSection('quiz') }, "\u524D\u5F80\u6E2C\u9A57\u8907\u7FD2")),
-            !wordsData ? (loadingView(`${lang}-words`, () => ensureLoaded(lang, 'words'))) : wrongList.length === 0 ? (React.createElement("div", { className: "empty happy" },
+            React.createElement(Segmented, { label: "\u5F85\u8907\u7FD2\u7A2E\u985E", value: tab, onChange: (v) => setReviewTab(v), options: [
+                    { value: 'words', label: `單字 ${wrongList.length}` },
+                    { value: 'mistakes', label: `錯題集 ${openMistakeList.length}` },
+                ] }),
+            tab === 'mistakes' ? (renderMistakes()) : !wordsData ? (loadingView(`${lang}-words`, () => ensureLoaded(lang, 'words'))) : wrongList.length === 0 ? (React.createElement("div", { className: "empty happy" },
                 React.createElement(PetArt, { pet: activePet.id, equipped: activeEquip, size: 100 }),
                 React.createElement("p", null, "\u76EE\u524D\u6C92\u6709\u7B54\u932F\u5F85\u8907\u7FD2\u7684\u55AE\u5B57\uFF0C\u505A\u5F97\u5F88\u597D\uFF01"))) : (renderWrongItems(wrongList, wordByKey))));
     };
@@ -1361,13 +1450,16 @@ export default function App() {
             const text = await file.text();
             const backup = parseBackup(text); // 格式錯誤在此 throw，不更動任何資料
             let pets;
+            let mistakes;
             try {
-                pets = JSON.parse(text).pets;
+                const raw = JSON.parse(text);
+                pets = raw.pets;
+                mistakes = raw.mistakes;
             }
             catch {
                 pets = undefined;
             }
-            setPendingBackup({ ...backup, pets });
+            setPendingBackup({ ...backup, pets, mistakes });
             setBackupMsg('');
         }
         catch (err) {
@@ -1377,7 +1469,7 @@ export default function App() {
     const handleConfirmImport = () => {
         if (!pendingBackup)
             return;
-        const { data, report } = api.importBackup(pendingBackup, pendingBackup.pets);
+        const { data, report } = api.importBackup(pendingBackup, pendingBackup.pets, pendingBackup.mistakes);
         applyLocal(data);
         setPendingBackup(null);
         setBackupMsg(`匯入完成：進度新增 ${report.progressAdded}、更新 ${report.progressUpdated}、略過 ${report.progressSkipped}；` +
@@ -1390,57 +1482,173 @@ export default function App() {
         const d = new Date(iso);
         return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('zh-TW');
     };
-    const renderBackup = () => (React.createElement("div", { className: "panel" },
+    const acctSubmit = async (e) => {
+        e.preventDefault();
+        if (acctBusy)
+            return;
+        setAcctMsg('');
+        if (acctMode === 'new') {
+            if (acctPw.length < 6)
+                return setAcctMsg('密碼至少要 6 個字。');
+            if (acctPw !== acctPw2)
+                return setAcctMsg('兩次輸入的密碼不一樣。');
+        }
+        else if (!acctUid.trim() || !acctPw)
+            return setAcctMsg('請輸入 UID 和密碼。');
+        setAcctBusy(true);
+        try {
+            if (acctMode === 'new') {
+                const uid = await account.register(acctPw);
+                setAcctMsg(`帳號建立好了！你的 UID 是 ${uid}，請記下來，換裝置時用 UID 和密碼登入。`);
+            }
+            else {
+                await account.login(acctUid.trim(), acctPw);
+                setAcctMsg('登入成功，進度已合併同步。');
+            }
+            setAcctPw('');
+            setAcctPw2('');
+        }
+        catch (err) {
+            setAcctMsg(err instanceof Error ? err.message : '操作失敗，請再試一次。');
+        }
+        finally {
+            setAcctBusy(false);
+            setAcct(account.accountInfo());
+        }
+    };
+    const acctChangePw = async (e) => {
+        e.preventDefault();
+        if (!pwChange || acctBusy)
+            return;
+        if (pwChange.next.length < 6)
+            return setAcctMsg('新密碼至少要 6 個字。');
+        setAcctBusy(true);
+        try {
+            await account.changePassword(pwChange.old, pwChange.next);
+            setPwChange(null);
+            setAcctMsg('密碼已更新，其他裝置需要用新密碼重新登入。');
+        }
+        catch (err) {
+            setAcctMsg(err instanceof Error ? err.message : '修改失敗');
+        }
+        finally {
+            setAcctBusy(false);
+        }
+    };
+    const renderAccount = () => (React.createElement("div", { className: "panel account-panel" },
         React.createElement("div", { className: "panel-head" },
             React.createElement("div", null,
-                React.createElement("h3", null, "\u532F\u51FA\uFF0F\u532F\u5165\u9032\u5EA6"),
-                React.createElement("p", { className: "muted small" }, "\u628A\u4E09\u8A9E\u5B8C\u6210\u9032\u5EA6\u3001\u6E2C\u9A57\u6210\u7E3E\u3001\u7B54\u932F\u5F85\u8907\u7FD2\u3001\u6BCF\u65E5\u5B78\u7FD2\u6D3B\u52D5\u3001\u91CD\u9EDE\u6A19\u8A18\u8207\u5BF5\u7269\u6253\u5305\u6210\u5099\u4EFD\u6A94\u3002\u532F\u5165\u6642\u4EE5\u8F03\u65B0\u7D00\u9304\u70BA\u6E96\u5408\u4F75\uFF0C\u4E0D\u6703\u91CD\u8907\u8A08\u5165\u3002"))),
-        React.createElement("div", { className: "sync-card" },
-            React.createElement(Icon, { name: sync.state === 'synced' || sync.state === 'saving' ? 'cloud' : 'device', size: 22 }),
-            React.createElement("p", null, syncLong())),
-        React.createElement("div", { className: "actions" },
-            React.createElement("button", { type: "button", className: "btn primary", onClick: () => void handleExportBackup() },
-                React.createElement(Icon, { name: "download" }),
-                React.createElement("span", null, "\u532F\u51FA\u9032\u5EA6\u5099\u4EFD")),
-            React.createElement("button", { type: "button", className: "btn", onClick: () => backupFileRef.current?.click() },
-                React.createElement(Icon, { name: "upload" }),
-                React.createElement("span", null, "\u532F\u5165\u9032\u5EA6\u5099\u4EFD")),
-            React.createElement("input", { ref: backupFileRef, type: "file", accept: "application/json,.json", className: "hidden-input", "aria-label": "\u9078\u64C7\u9032\u5EA6\u5099\u4EFD\u6A94", onChange: (e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = '';
-                    if (file)
-                        void handleBackupFile(file);
-                } })),
-        pendingBackup && (React.createElement("div", { className: "confirm" },
-            React.createElement("p", null,
-                "\u5099\u4EFD\u6A94\u532F\u51FA\u6642\u9593\uFF1A",
-                fmtDate(pendingBackup.exportedAt),
-                React.createElement("br", null),
-                "\u5B8C\u6210\u9032\u5EA6 ",
-                pendingBackup.progress.length,
-                " \u7B46\u3001\u6E2C\u9A57\u6210\u7E3E ",
-                pendingBackup.quizResults.length,
-                " \u7B46\u3001\u7B54\u932F\u5F85\u8907\u7FD2",
-                ' ',
-                pendingBackup.wordStats.length,
-                " \u7B46\u3001\u6BCF\u65E5\u6D3B\u52D5 ",
-                pendingBackup.activity.length,
-                " \u7B46\u3001\u91CD\u9EDE\u6A19\u8A18",
-                ' ',
-                pendingBackup.bookmarks.filter((b) => b.bookmarked).length,
-                " \u500B\u3002\u78BA\u8A8D\u532F\u5165\u4E26\u8207\u76EE\u524D\u8CC7\u6599\u5408\u4F75\uFF1F"),
+                React.createElement("h3", null,
+                    React.createElement(Icon, { name: "user", size: 20 }),
+                    " UID \u5E33\u865F\u540C\u6B65"),
+                React.createElement("p", { className: "muted small" }, "\u7528\u81EA\u5DF1\u7684 UID \u548C\u5BC6\u78BC\u767B\u5165\uFF0C\u624B\u6A5F\u3001\u5E73\u677F\u3001\u96FB\u8166\u7684\u9032\u5EA6\u3001\u932F\u984C\u96C6\u548C\u5BF5\u7269\u90FD\u6703\u540C\u6B65\u3002"))),
+        !acct.configured ? (React.createElement("p", { className: "note" }, "\u540C\u6B65\u4F3A\u670D\u5668\u9084\u6C92\u8A2D\u5B9A\u597D\uFF0C\u8A2D\u5B9A\u5F8C\u9019\u88E1\u5C31\u80FD\u5EFA\u7ACB\u5E33\u865F\u3002\u76EE\u524D\u9032\u5EA6\u5148\u5B58\u5728\u9019\u53F0\u88DD\u7F6E\u3002")) : acct.uid ? (React.createElement(React.Fragment, null,
+            React.createElement("div", { className: "uid-card" },
+                React.createElement("div", null,
+                    React.createElement("p", { className: "muted small" }, "\u4F60\u7684 UID"),
+                    React.createElement("p", { className: "uid-text" }, acct.uid),
+                    React.createElement("p", { className: "muted small" }, acct.state === 'syncing'
+                        ? '同步中…'
+                        : acct.state === 'error'
+                            ? acct.message
+                            : acct.lastSync
+                                ? `上次同步：${fmtDate(acct.lastSync)}`
+                                : '已登入')),
+                React.createElement("button", { type: "button", className: "btn sm", onClick: () => {
+                        void navigator.clipboard?.writeText(acct.uid).then(() => toast('已複製 UID'), () => toast('無法自動複製，請手動記下 UID'));
+                    } },
+                    React.createElement(Icon, { name: "copy", size: 16 }),
+                    " \u8907\u88FD")),
             React.createElement("div", { className: "actions" },
-                React.createElement("button", { type: "button", className: "btn primary", onClick: handleConfirmImport }, "\u78BA\u8A8D\u532F\u5165"),
-                React.createElement("button", { type: "button", className: "btn", onClick: () => {
-                        setPendingBackup(null);
-                        setBackupMsg('已取消匯入，未更動任何資料。');
-                    } }, "\u53D6\u6D88")))),
-        backupMsg && React.createElement("p", { className: "note" }, backupMsg),
-        backupText && (React.createElement("div", { className: "backup-text" },
-            React.createElement("button", { type: "button", className: "btn", onClick: () => void copyBackup() },
-                React.createElement(Icon, { name: "copy" }),
-                React.createElement("span", null, "\u8907\u88FD")),
-            React.createElement("textarea", { readOnly: true, value: backupText, "aria-label": "\u5099\u4EFD\u5167\u5BB9", rows: 8 })))));
+                React.createElement("button", { type: "button", className: "btn primary", disabled: acct.state === 'syncing', onClick: () => void account.syncNow() },
+                    React.createElement(Icon, { name: "refresh", size: 16 }),
+                    " \u7ACB\u5373\u540C\u6B65"),
+                React.createElement("button", { type: "button", className: "btn", onClick: () => setPwChange(pwChange ? null : { old: '', next: '' }) },
+                    React.createElement(Icon, { name: "lock", size: 16 }),
+                    " \u4FEE\u6539\u5BC6\u78BC"),
+                React.createElement("button", { type: "button", className: "btn", onClick: () => void account.logout().then(() => setAcctMsg('已登出，這台裝置的進度仍會保留。')) }, "\u767B\u51FA")),
+            pwChange && (React.createElement("form", { className: "acct-form", onSubmit: (e) => void acctChangePw(e) },
+                React.createElement("input", { type: "text", name: "username", autoComplete: "username", value: acct.uid, readOnly: true, hidden: true }),
+                React.createElement("label", null,
+                    React.createElement("span", null, "\u539F\u672C\u7684\u5BC6\u78BC"),
+                    React.createElement("input", { type: "password", autoComplete: "current-password", value: pwChange.old, onChange: (e) => setPwChange({ ...pwChange, old: e.target.value }) })),
+                React.createElement("label", null,
+                    React.createElement("span", null, "\u65B0\u5BC6\u78BC\uFF08\u81F3\u5C11 6 \u500B\u5B57\uFF09"),
+                    React.createElement("input", { type: "password", autoComplete: "new-password", value: pwChange.next, onChange: (e) => setPwChange({ ...pwChange, next: e.target.value }) })),
+                React.createElement("button", { type: "submit", className: "btn primary", disabled: acctBusy }, "\u66F4\u65B0\u5BC6\u78BC"))))) : (React.createElement(React.Fragment, null,
+            React.createElement(Segmented, { label: "\u767B\u5165\u6216\u5EFA\u7ACB\u5E33\u865F", value: acctMode, onChange: (v) => {
+                    setAcctMode(v);
+                    setAcctMsg('');
+                }, options: [
+                    { value: 'login', label: '用 UID 登入' },
+                    { value: 'new', label: '建立新帳號' },
+                ] }),
+            React.createElement("form", { className: "acct-form", onSubmit: (e) => void acctSubmit(e) },
+                acctMode === 'login' ? (React.createElement("label", null,
+                    React.createElement("span", null, "UID"),
+                    React.createElement("input", { type: "text", name: "username", autoComplete: "username", autoCapitalize: "characters", spellCheck: false, placeholder: "\u4F8B\u5982 AB12-CD34", value: acctUid, onChange: (e) => setAcctUid(e.target.value) }))) : (React.createElement("p", { className: "muted small" }, "\u8A2D\u5B9A\u4E00\u7D44\u5BC6\u78BC\uFF0C\u7CFB\u7D71\u6703\u7D66\u4F60\u4E00\u500B\u5C08\u5C6C UID\u3002")),
+                React.createElement("label", null,
+                    React.createElement("span", null, acctMode === 'new' ? '設定密碼（至少 6 個字）' : '密碼'),
+                    React.createElement("input", { type: "password", autoComplete: acctMode === 'new' ? 'new-password' : 'current-password', value: acctPw, onChange: (e) => setAcctPw(e.target.value) })),
+                acctMode === 'new' && (React.createElement("label", null,
+                    React.createElement("span", null, "\u518D\u8F38\u5165\u4E00\u6B21\u5BC6\u78BC"),
+                    React.createElement("input", { type: "password", autoComplete: "new-password", value: acctPw2, onChange: (e) => setAcctPw2(e.target.value) }))),
+                React.createElement("button", { type: "submit", className: "btn primary", disabled: acctBusy }, acctBusy ? '處理中…' : acctMode === 'new' ? '建立帳號' : '登入並同步')),
+            acct.message && React.createElement("p", { className: "note" }, acct.message))),
+        acctMsg && React.createElement("p", { className: "note acct-msg" }, acctMsg)));
+    const renderBackup = () => (React.createElement(React.Fragment, null,
+        renderAccount(),
+        React.createElement("div", { className: "panel" },
+            React.createElement("div", { className: "panel-head" },
+                React.createElement("div", null,
+                    React.createElement("h3", null, "\u532F\u51FA\uFF0F\u532F\u5165\u9032\u5EA6"),
+                    React.createElement("p", { className: "muted small" }, "\u628A\u4E09\u8A9E\u5B8C\u6210\u9032\u5EA6\u3001\u6E2C\u9A57\u6210\u7E3E\u3001\u7B54\u932F\u5F85\u8907\u7FD2\u3001\u6BCF\u65E5\u5B78\u7FD2\u6D3B\u52D5\u3001\u91CD\u9EDE\u6A19\u8A18\u8207\u5BF5\u7269\u6253\u5305\u6210\u5099\u4EFD\u6A94\u3002\u532F\u5165\u6642\u4EE5\u8F03\u65B0\u7D00\u9304\u70BA\u6E96\u5408\u4F75\uFF0C\u4E0D\u6703\u91CD\u8907\u8A08\u5165\u3002"))),
+            React.createElement("div", { className: "sync-card" },
+                React.createElement(Icon, { name: sync.state === 'synced' || sync.state === 'saving' ? 'cloud' : 'device', size: 22 }),
+                React.createElement("p", null, syncLong())),
+            React.createElement("div", { className: "actions" },
+                React.createElement("button", { type: "button", className: "btn primary", onClick: () => void handleExportBackup() },
+                    React.createElement(Icon, { name: "download" }),
+                    React.createElement("span", null, "\u532F\u51FA\u9032\u5EA6\u5099\u4EFD")),
+                React.createElement("button", { type: "button", className: "btn", onClick: () => backupFileRef.current?.click() },
+                    React.createElement(Icon, { name: "upload" }),
+                    React.createElement("span", null, "\u532F\u5165\u9032\u5EA6\u5099\u4EFD")),
+                React.createElement("input", { ref: backupFileRef, type: "file", accept: "application/json,.json", className: "hidden-input", "aria-label": "\u9078\u64C7\u9032\u5EA6\u5099\u4EFD\u6A94", onChange: (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (file)
+                            void handleBackupFile(file);
+                    } })),
+            pendingBackup && (React.createElement("div", { className: "confirm" },
+                React.createElement("p", null,
+                    "\u5099\u4EFD\u6A94\u532F\u51FA\u6642\u9593\uFF1A",
+                    fmtDate(pendingBackup.exportedAt),
+                    React.createElement("br", null),
+                    "\u5B8C\u6210\u9032\u5EA6 ",
+                    pendingBackup.progress.length,
+                    " \u7B46\u3001\u6E2C\u9A57\u6210\u7E3E ",
+                    pendingBackup.quizResults.length,
+                    " \u7B46\u3001\u7B54\u932F\u5F85\u8907\u7FD2",
+                    ' ',
+                    pendingBackup.wordStats.length,
+                    " \u7B46\u3001\u6BCF\u65E5\u6D3B\u52D5 ",
+                    pendingBackup.activity.length,
+                    " \u7B46\u3001\u91CD\u9EDE\u6A19\u8A18",
+                    ' ',
+                    pendingBackup.bookmarks.filter((b) => b.bookmarked).length,
+                    " \u500B\u3002\u78BA\u8A8D\u532F\u5165\u4E26\u8207\u76EE\u524D\u8CC7\u6599\u5408\u4F75\uFF1F"),
+                React.createElement("div", { className: "actions" },
+                    React.createElement("button", { type: "button", className: "btn primary", onClick: handleConfirmImport }, "\u78BA\u8A8D\u532F\u5165"),
+                    React.createElement("button", { type: "button", className: "btn", onClick: () => {
+                            setPendingBackup(null);
+                            setBackupMsg('已取消匯入，未更動任何資料。');
+                        } }, "\u53D6\u6D88")))),
+            backupMsg && React.createElement("p", { className: "note" }, backupMsg),
+            backupText && (React.createElement("div", { className: "backup-text" },
+                React.createElement("button", { type: "button", className: "btn", onClick: () => void copyBackup() },
+                    React.createElement(Icon, { name: "copy" }),
+                    React.createElement("span", null, "\u8907\u88FD")),
+                React.createElement("textarea", { readOnly: true, value: backupText, "aria-label": "\u5099\u4EFD\u5167\u5BB9", rows: 8 }))))));
     // ---------- 統計：成績與單字 ----------
     const renderQuizStats = () => {
         const results = quizResults.filter((r) => r.language === lang && (statsCategory === 'all' || r.category === statsCategory));
@@ -1695,16 +1903,24 @@ export default function App() {
                         bgGrid()))) : shopTab === 'bg' ? (bgGrid()) : (outfitGrid(shopTab)))));
     };
     // ---------- 頁首資訊 ----------
-    const syncShort = () => sync.state === 'synced'
-        ? '已同步'
-        : sync.state === 'saving'
-            ? '儲存中…'
-            : sync.state === 'connecting'
-                ? '連線中…'
-                : sync.state === 'error'
-                    ? '同步暫停'
-                    : '只存在本機';
+    const syncShort = () => acct.configured && acct.uid
+        ? acct.state === 'syncing'
+            ? '同步中…'
+            : acct.state === 'error'
+                ? '同步暫停'
+                : `UID ${acct.uid}`
+        : sync.state === 'synced'
+            ? '已同步'
+            : sync.state === 'saving'
+                ? '儲存中…'
+                : sync.state === 'connecting'
+                    ? '連線中…'
+                    : sync.state === 'error'
+                        ? '同步暫停'
+                        : '只存在本機';
     function syncLong() {
+        if (acct.configured && acct.uid)
+            return acct.state === 'error' ? acct.message : `已用 UID ${acct.uid} 同步進度。`;
         if (sync.state === 'synced' || sync.state === 'saving')
             return '進度已自動同步到你的 Claude 帳號，換裝置打開這個頁面也能接續。資料只有你自己看得到。';
         if (sync.state === 'connecting')
@@ -1828,7 +2044,9 @@ export default function App() {
                     React.createElement("h1", null,
                         React.createElement("span", { className: "top-icon", "aria-hidden": "true" },
                             React.createElement(SecIcon, { id: section, size: 30 })),
-                        SEC[section].label),
+                        SEC[section].label,
+                        React.createElement("button", { type: "button", className: "title-pet", onClick: () => selectSection('pets'), "aria-label": `${activePet.name}，前往寵物頁`, title: `${activePet.name}陪你學習` },
+                            React.createElement(PetArt, { pet: activePet.id, equipped: activeEquip, size: 40 }))),
                     React.createElement("p", { className: "top-sub" },
                         meta?.nativeName ?? langMeta.nativeName,
                         " \u00B7 ",

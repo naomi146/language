@@ -4,4 +4,5 @@
 
 - 直接把這個資料夾的內容放到 GitHub Pages 即可（入口是 `index.html`，不需要 build）。
 - `app/` 是編譯好的程式，`data/` 是教材 JSON，`source/` 是 TypeScript 原始碼（`tsc -p source/tsconfig.json` 會輸出到 `app/`，需先把 tsconfig 的 outDir 改成 `../app`）。
-- 在 GitHub Pages 上進度存在瀏覽器裡（localStorage）；換裝置請用「統計與備份 → 備份與同步」匯出、匯入。雲端同步只在 claude.ai 版本上有。
+- 進度存在瀏覽器裡（localStorage）。要在不同裝置同步，可用「UID 帳號同步」：先照 `worker/README.md` 把同步伺服器部署到 Cloudflare（免費），再把網址填進 `config.js`。也可以用「統計與備份 → 備份與同步」匯出、匯入備份檔。
+- 寵物圖片在 `app/pets/`，開場小熊在 `app/bear-peek.webp`，加入主畫面的圖示是 `apple-touch-icon.png`。

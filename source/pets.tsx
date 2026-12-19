@@ -1,4 +1,4 @@
-// 寵物：9 種 Q 版小動物（SVG 手繪）與可兌換的服裝。
+// 寵物：9 種粉彩手繪風 Q 版小動物（圖片）與可兌換的服裝。
 // 每完成一個學習單元（單字、文法、聽力、閱讀、影片、小說章節標記完成）得 1 點，
 // 每套服裝 60 點。服裝分三個部位：頭上（head）、臉上（face）、脖子（neck），各穿一件。
 
@@ -7,31 +7,38 @@ export const OUTFIT_COST = 60;
 export interface PetDef {
   id: string;
   name: string;
-  /** 配件定位：頭頂 y、眼睛 y、脖子 y、頭寬比例 */
+  /** 配件定位：頭頂 y、眼睛 y、脖子 y、頭上配件縮放 */
   top: number;
   eye: number;
   neck: number;
   w: number;
+  /** 臉上、脖子配件縮放（預設同 w） */
+  fw?: number;
+  nw?: number;
   /** 水平定位（預設 100）：頭、眼睛、脖子 */
   hx?: number;
   ex?: number;
   nx?: number;
   /** 手上道具的位置 */
   hold?: [number, number];
-  /** 身體（衣服用）：中心、半徑、只畫在 clip 範圍內（避免蓋到臉） */
+  /** 圖片位置：x, y, 寬, 高（座標系 200×200） */
+  img?: [number, number, number, number];
+  /** 身體（衣服用）：中心、半徑、只畫在 clip 範圍內 */
   body?: { cx: number; cy: number; rx: number; ry: number; clip: [number, number, number, number] };
+  /** 衣服上面要再蓋回來的部位（頭、手腳）：橢圓 cx, cy, rx, ry */
+  front?: [number, number, number, number][];
 }
 
 export const PETS: PetDef[] = [
-  { id: 'bear', name: '熊熊', top: 44, eye: 96, neck: 146, w: 1, body: { cx: 100, cy: 158, rx: 46, ry: 32, clip: [0, 110, 200, 110] } },
-  { id: 'rabbit', name: '兔子', top: 50, eye: 100, neck: 148, w: 0.95, body: { cx: 100, cy: 160, rx: 42, ry: 30, clip: [0, 110, 200, 110] } },
-  { id: 'cat', name: '貓咪', top: 46, eye: 98, neck: 146, w: 1, body: { cx: 100, cy: 158, rx: 44, ry: 31, clip: [0, 110, 200, 110] } },
-  { id: 'dog', name: '狗狗', top: 44, eye: 96, neck: 146, w: 1, body: { cx: 100, cy: 158, rx: 45, ry: 31, clip: [0, 110, 200, 110] } },
-  { id: 'fish', name: '小魚', top: 70, eye: 100, neck: 126, w: 0.72, hx: 84, ex: 86, nx: 120, hold: [118, 150], body: { cx: 118, cy: 116, rx: 46, ry: 46, clip: [106, 60, 60, 110] } },
-  { id: 'otter', name: '海獺', top: 46, eye: 98, neck: 146, w: 0.95, body: { cx: 100, cy: 158, rx: 44, ry: 31, clip: [0, 110, 200, 110] } },
-  { id: 'seal', name: '海豹', top: 50, eye: 100, neck: 150, w: 0.95, hold: [146, 162], body: { cx: 100, cy: 160, rx: 50, ry: 22, clip: [40, 140, 120, 50] } },
-  { id: 'dino', name: '小恐龍', top: 44, eye: 96, neck: 146, w: 1, body: { cx: 100, cy: 158, rx: 45, ry: 31, clip: [0, 110, 200, 110] } },
-  { id: 'owl', name: '貓頭鷹', top: 50, eye: 100, neck: 150, w: 1, hold: [150, 146], body: { cx: 100, cy: 160, rx: 50, ry: 24, clip: [40, 128, 120, 60] } },
+  { id: 'bear', name: '熊熊', top: 46, eye: 110, neck: 148, w: 1.15, fw: 1.2, nw: 1.15, hx: 100, ex: 110, nx: 104, hold: [150, 150], img: [17.8, 24.0, 164.4, 170.0], body: { cx: 108, cy: 168, rx: 58, ry: 26, clip: [0, 138, 200, 80] }, front: [[98,95,80,54],[48,172,22,20],[160,174,20,19]] },
+  { id: 'rabbit', name: '兔子', top: 54, eye: 101, neck: 142, w: 1.05, fw: 1.25, nw: 1.0, hx: 88, ex: 88, nx: 88, hold: [140, 150], img: [14.5, -2.0, 171.0, 196.0], body: { cx: 92, cy: 166, rx: 52, ry: 26, clip: [0, 136, 200, 80] }, front: [[84,98,68,46],[56,174,17,16],[114,174,21,18]] },
+  { id: 'cat', name: '貓咪', top: 46, eye: 97, neck: 134, w: 1.1, fw: 1.2, nw: 1.0, hx: 90, ex: 89, nx: 90, hold: [140, 152], img: [7.0, 26.3, 186.0, 167.7], body: { cx: 92, cy: 164, rx: 54, ry: 30, clip: [0, 128, 200, 80] }, front: [[90,88,70,48],[64,180,14,14],[102,180,14,14]] },
+  { id: 'dog', name: '狗狗', top: 48, eye: 102, neck: 136, w: 1.1, fw: 1.15, nw: 1.0, hx: 90, ex: 87, nx: 88, hold: [142, 154], img: [7.0, 44.0, 186.0, 150.0], body: { cx: 96, cy: 166, rx: 56, ry: 28, clip: [0, 130, 200, 80] }, front: [[88,90,84,48],[58,180,17,16],[120,178,19,17]] },
+  { id: 'fish', name: '小魚', top: 70, eye: 114, neck: 128, w: 0.8, fw: 0.9, nw: 0.85, hx: 62, ex: 52, nx: 96, hold: [110, 160], img: [7.0, 55.1, 186.0, 114.9], body: { cx: 126, cy: 114, rx: 42, ry: 44, clip: [96, 50, 80, 130] }, front: [[50,112,44,54]] },
+  { id: 'otter', name: '海獺', top: 40, eye: 86, neck: 128, w: 1.1, fw: 1.2, nw: 1.0, hx: 88, ex: 82, nx: 86, hold: [124, 150], img: [7.0, 34.9, 186.0, 159.1], body: { cx: 88, cy: 164, rx: 62, ry: 30, clip: [0, 124, 200, 80] }, front: [[88,84,68,48],[84,146,24,20],[40,176,18,16],[108,178,22,16]] },
+  { id: 'seal', name: '海豹', top: 90, eye: 132, neck: 158, w: 0.95, fw: 1.05, nw: 0.95, hx: 70, ex: 72, nx: 96, hold: [126, 168], img: [7.0, 84.5, 186.0, 109.5], body: { cx: 132, cy: 142, rx: 34, ry: 38, clip: [104, 90, 70, 100] }, front: [[70,136,58,48]] },
+  { id: 'dino', name: '小恐龍', top: 24, eye: 74, neck: 116, w: 1.1, fw: 1.0, nw: 1.0, hx: 76, ex: 62, nx: 82, hold: [120, 140], img: [8.5, -6.0, 183.1, 200.0], body: { cx: 102, cy: 160, rx: 62, ry: 32, clip: [0, 114, 200, 90] }, front: [[72,68,62,50],[52,180,20,16],[112,180,24,16]] },
+  { id: 'owl', name: '貓頭鷹', top: 18, eye: 74, neck: 114, w: 1.2, fw: 1.25, nw: 1.1, hx: 104, ex: 95, nx: 98, hold: [160, 150], img: [8.1, -2.0, 183.9, 196.0], body: { cx: 104, cy: 152, rx: 64, ry: 38, clip: [0, 110, 200, 90] }, front: [[98,70,72,52],[36,148,18,40],[170,152,20,40],[64,192,14,8],[112,192,14,8]] },
 ];
 
 export type Slot = 'head' | 'face' | 'neck' | 'hold' | 'body';
@@ -87,306 +94,14 @@ export const OUTFITS: OutfitDef[] = [
 
 export const SLOT_LABEL: Record<Slot, string> = { head: '頭上', face: '臉上', neck: '脖子', hold: '手上', body: '身上' };
 
-// ---------- 共用臉部 ----------
-
-function Face({ y = 98, gap = 20, dark = '#2b2320', blush = '#ff9db0' }: { y?: number; gap?: number; dark?: string; blush?: string }) {
-  return (
-    <g>
-      <ellipse cx={100 - gap} cy={y} rx="7" ry="8.5" fill={dark} />
-      <ellipse cx={100 + gap} cy={y} rx="7" ry="8.5" fill={dark} />
-      <circle cx={100 - gap + 2.5} cy={y - 3} r="2.6" fill="#fff" />
-      <circle cx={100 + gap + 2.5} cy={y - 3} r="2.6" fill="#fff" />
-      <ellipse cx={100 - gap - 12} cy={y + 14} rx="9" ry="5.5" fill={blush} opacity="0.65" />
-      <ellipse cx={100 + gap + 12} cy={y + 14} rx="9" ry="5.5" fill={blush} opacity="0.65" />
-    </g>
-  );
-}
-
-function Smile({ y, color = '#2b2320' }: { y: number; color?: string }) {
-  return <path d={`M92 ${y} Q96 ${y + 5} 100 ${y} Q104 ${y + 5} 108 ${y}`} fill="none" stroke={color} strokeWidth="2.6" strokeLinecap="round" />;
-}
-
-// ---------- 九種動物 ----------
-// 每隻分成兩層：back（身體、尾巴）與 front（頭、手腳、臉）。
-// 衣服畫在兩層之間，頭和手腳會自然蓋在衣服上。
-
-type Part = { part: 'back' | 'front' };
-
-function Paws({ color, pad }: { color: string; pad?: string }) {
-  return (
-    <g>
-      <ellipse cx="80" cy="186" rx="14" ry="8" fill={color} />
-      <ellipse cx="120" cy="186" rx="14" ry="8" fill={color} />
-      <ellipse cx="58" cy="160" rx="10" ry="13" fill={color} transform="rotate(20 58 160)" />
-      <ellipse cx="142" cy="160" rx="10" ry="13" fill={color} transform="rotate(-20 142 160)" />
-      {pad && (
-        <>
-          <ellipse cx="80" cy="187" rx="6" ry="3.5" fill={pad} />
-          <ellipse cx="120" cy="187" rx="6" ry="3.5" fill={pad} />
-        </>
-      )}
-    </g>
-  );
-}
-
-function Bear({ part }: Part) {
-  if (part === 'back')
-    return (
-      <g>
-        <ellipse cx="100" cy="158" rx="46" ry="32" fill="#b27a4f" />
-        <ellipse cx="100" cy="164" rx="26" ry="20" fill="#e9c39c" />
-      </g>
-    );
-  return (
-    <g>
-      <Paws color="#a86f45" pad="#e9b48a" />
-      <circle cx="56" cy="50" r="19" fill="#b27a4f" />
-      <circle cx="144" cy="50" r="19" fill="#b27a4f" />
-      <circle cx="56" cy="50" r="10" fill="#e9b48a" />
-      <circle cx="144" cy="50" r="10" fill="#e9b48a" />
-      <circle cx="100" cy="96" r="56" fill="#c08657" />
-      <ellipse cx="100" cy="116" rx="24" ry="17" fill="#f2d6b6" />
-      <ellipse cx="100" cy="108" rx="8" ry="6" fill="#3a2a22" />
-      <Face y={94} gap={22} />
-      <Smile y={117} color="#3a2a22" />
-    </g>
-  );
-}
-
-function Rabbit({ part }: Part) {
-  if (part === 'back')
-    return (
-      <g>
-        <circle cx="140" cy="176" r="11" fill="#fbf6f1" stroke="#e4d6ca" strokeWidth="2" />
-        <ellipse cx="100" cy="160" rx="42" ry="30" fill="#f6efe8" stroke="#e4d6ca" strokeWidth="2" />
-      </g>
-    );
-  return (
-    <g>
-      <g stroke="#e4d6ca" strokeWidth="2">
-        <Paws color="#fbf6f1" />
-      </g>
-      <ellipse cx="78" cy="38" rx="13" ry="36" fill="#f6efe8" stroke="#e4d6ca" strokeWidth="2" transform="rotate(-10 78 38)" />
-      <ellipse cx="122" cy="38" rx="13" ry="36" fill="#f6efe8" stroke="#e4d6ca" strokeWidth="2" transform="rotate(10 122 38)" />
-      <ellipse cx="78" cy="40" rx="6.5" ry="26" fill="#ffc2cf" transform="rotate(-10 78 40)" />
-      <ellipse cx="122" cy="40" rx="6.5" ry="26" fill="#ffc2cf" transform="rotate(10 122 40)" />
-      <circle cx="100" cy="100" r="52" fill="#fbf6f1" stroke="#e4d6ca" strokeWidth="2" />
-      <ellipse cx="100" cy="114" rx="5" ry="4" fill="#ff8fa5" />
-      <path d="M100 118 v5" stroke="#d26b82" strokeWidth="2.2" strokeLinecap="round" />
-      <Face y={100} gap={20} />
-      <Smile y={123} color="#d26b82" />
-    </g>
-  );
-}
-
-function Cat({ part }: Part) {
-  if (part === 'back')
-    return (
-      <g>
-        <path d="M150 168 Q186 160 178 128" fill="none" stroke="#f0a45c" strokeWidth="12" strokeLinecap="round" />
-        <ellipse cx="100" cy="158" rx="44" ry="31" fill="#f0a45c" />
-        <ellipse cx="100" cy="164" rx="24" ry="18" fill="#fff1e2" />
-      </g>
-    );
-  return (
-    <g>
-      <Paws color="#fff1e2" />
-      <path d="M50 70 L58 26 L88 50 Z" fill="#f0a45c" />
-      <path d="M150 70 L142 26 L112 50 Z" fill="#f0a45c" />
-      <path d="M58 60 L62 38 L78 52 Z" fill="#ffc7b0" />
-      <path d="M142 60 L138 38 L122 52 Z" fill="#ffc7b0" />
-      <circle cx="100" cy="98" r="54" fill="#f5ad66" />
-      <path d="M100 46 v16 M88 48 l3 13 M112 48 l-3 13" stroke="#d98a3e" strokeWidth="5" strokeLinecap="round" />
-      <ellipse cx="100" cy="112" rx="5" ry="4" fill="#e0697d" />
-      <path d="M44 110 h24 M44 120 l24 -4 M156 110 h-24 M156 120 l-24 -4" stroke="#8a5a32" strokeWidth="2" strokeLinecap="round" />
-      <Face y={97} gap={21} />
-      <Smile y={118} color="#8a5a32" />
-    </g>
-  );
-}
-
-function Dog({ part }: Part) {
-  if (part === 'back')
-    return (
-      <g>
-        <path d="M144 166 Q170 158 166 138" fill="none" stroke="#d8a565" strokeWidth="10" strokeLinecap="round" />
-        <ellipse cx="100" cy="158" rx="45" ry="31" fill="#e6bf8a" />
-        <ellipse cx="100" cy="164" rx="25" ry="19" fill="#fff4e3" />
-      </g>
-    );
-  return (
-    <g>
-      <Paws color="#fff4e3" />
-      <circle cx="100" cy="96" r="55" fill="#ecc896" />
-      <ellipse cx="52" cy="92" rx="16" ry="32" fill="#a8743f" transform="rotate(18 52 92)" />
-      <ellipse cx="148" cy="92" rx="16" ry="32" fill="#a8743f" transform="rotate(-18 148 92)" />
-      <ellipse cx="122" cy="84" rx="16" ry="14" fill="#d8a565" />
-      <ellipse cx="100" cy="117" rx="22" ry="16" fill="#fff4e3" />
-      <ellipse cx="100" cy="108" rx="9" ry="6.5" fill="#33261e" />
-      <path d="M96 124 q4 10 8 0" fill="#ff8e9e" />
-      <Face y={92} gap={22} />
-      <Smile y={117} color="#33261e" />
-    </g>
-  );
-}
-
-function Fish({ part }: Part) {
-  // 側面的小魚：頭朝左，眼睛長在頭部側面、靠近嘴巴上方
-  if (part === 'back')
-    return (
-      <g>
-        <path d="M150 112 Q172 92 194 76 Q186 112 194 148 Q172 132 150 112 Z" fill="#3e9fe0" />
-        <path d="M70 70 Q104 38 140 72 Q108 66 70 70 Z" fill="#3e9fe0" />
-        <path d="M96 156 Q110 180 126 160 Z" fill="#3e9fe0" />
-        <path d="M30 116 Q30 66 96 64 Q160 66 162 112 Q160 160 96 162 Q30 160 30 116 Z" fill="#62bdf5" />
-        <path d="M40 128 Q60 158 104 158 Q148 156 158 124 Q120 140 40 128 Z" fill="#bfe7ff" />
-        <path d="M126 92 q6 10 0 20 M126 116 q6 10 0 20 M142 102 q5 10 0 20" fill="none" stroke="#9fd6f8" strokeWidth="3" strokeLinecap="round" />
-      </g>
-    );
-  return (
-    <g>
-      <path d="M104 74 Q120 112 104 152" fill="none" stroke="#3e9fe0" strokeWidth="4" strokeLinecap="round" />
-      <path d="M112 124 Q128 122 132 138 Q118 140 112 124 Z" fill="#3e9fe0" />
-      <circle cx="66" cy="100" r="13" fill="#fff" />
-      <circle cx="64" cy="101" r="9" fill="#173a55" />
-      <circle cx="67" cy="97" r="3.2" fill="#fff" />
-      <ellipse cx="74" cy="124" rx="9" ry="5.5" fill="#ff9db0" opacity="0.65" />
-      <path d="M33 118 q6 6 12 0" fill="none" stroke="#173a55" strokeWidth="2.6" strokeLinecap="round" />
-    </g>
-  );
-}
-
-function Otter({ part }: Part) {
-  if (part === 'back')
-    return (
-      <g>
-        <path d="M142 170 Q176 168 174 146" fill="none" stroke="#7e5539" strokeWidth="14" strokeLinecap="round" />
-        <ellipse cx="100" cy="158" rx="44" ry="31" fill="#8e6143" />
-        <ellipse cx="100" cy="162" rx="27" ry="21" fill="#d9b99a" />
-      </g>
-    );
-  return (
-    <g>
-      <ellipse cx="80" cy="186" rx="14" ry="8" fill="#7e5539" />
-      <ellipse cx="120" cy="186" rx="14" ry="8" fill="#7e5539" />
-      <ellipse cx="100" cy="154" rx="15" ry="11" fill="#f3e6d6" stroke="#c9a37e" strokeWidth="2" />
-      <path d="M89 154 h22 M100 144 v20" stroke="#c9a37e" strokeWidth="1.6" />
-      <ellipse cx="82" cy="152" rx="9" ry="11" fill="#7e5539" />
-      <ellipse cx="118" cy="152" rx="9" ry="11" fill="#7e5539" />
-      <circle cx="58" cy="66" r="11" fill="#8e6143" />
-      <circle cx="142" cy="66" r="11" fill="#8e6143" />
-      <circle cx="100" cy="98" r="53" fill="#9b6b4b" />
-      <ellipse cx="100" cy="108" rx="40" ry="34" fill="#ecd9c3" />
-      <ellipse cx="100" cy="110" rx="9" ry="6.5" fill="#3a2a22" />
-      <path d="M58 118 h20 M58 126 l20 -4 M142 118 h-20 M142 126 l-20 -4" stroke="#7a573c" strokeWidth="1.8" strokeLinecap="round" />
-      <Face y={96} gap={20} />
-      <Smile y={119} color="#3a2a22" />
-    </g>
-  );
-}
-
-function Seal({ part }: Part) {
-  if (part === 'back')
-    return (
-      <g>
-        <path d="M50 150 Q50 50 100 48 Q150 50 150 150 Q150 180 100 180 Q50 180 50 150 Z" fill="#c3ced9" />
-        <circle cx="74" cy="140" r="4" fill="#a7b6c4" />
-        <circle cx="128" cy="150" r="5" fill="#a7b6c4" />
-        <circle cx="118" cy="62" r="4" fill="#a7b6c4" />
-      </g>
-    );
-  return (
-    <g>
-      <ellipse cx="54" cy="160" rx="22" ry="10" fill="#9fb0c0" transform="rotate(-35 54 160)" />
-      <ellipse cx="146" cy="160" rx="22" ry="10" fill="#9fb0c0" transform="rotate(35 146 160)" />
-      <ellipse cx="100" cy="184" rx="26" ry="7" fill="#9fb0c0" />
-      <ellipse cx="100" cy="118" rx="20" ry="14" fill="#e6edf3" />
-      <ellipse cx="100" cy="112" rx="7.5" ry="5.5" fill="#2e3742" />
-      <circle cx="90" cy="120" r="1.8" fill="#6c7a88" />
-      <circle cx="110" cy="120" r="1.8" fill="#6c7a88" />
-      <circle cx="86" cy="126" r="1.8" fill="#6c7a88" />
-      <circle cx="114" cy="126" r="1.8" fill="#6c7a88" />
-      <Face y={98} gap={22} dark="#2e3742" />
-    </g>
-  );
-}
-
-function Dino({ part }: Part) {
-  if (part === 'back')
-    return (
-      <g>
-        <path d="M146 160 Q190 156 186 120" fill="none" stroke="#6dbb6b" strokeWidth="16" strokeLinecap="round" />
-        <path d="M168 150 l12 -6 l-2 12 Z M180 132 l12 -2 l-6 10 Z" fill="#f6c94d" />
-        <path d="M150 82 l14 -4 l-6 14 Z M152 104 l15 0 l-9 12 Z M146 126 l14 4 l-11 10 Z" fill="#f6c94d" />
-        <ellipse cx="100" cy="158" rx="45" ry="31" fill="#6dbb6b" />
-        <ellipse cx="100" cy="164" rx="27" ry="20" fill="#e5f3c8" />
-      </g>
-    );
-  return (
-    <g>
-      <Paws color="#5fae5d" />
-      <circle cx="100" cy="96" r="55" fill="#7cc77a" />
-      <circle cx="74" cy="66" r="6" fill="#5fae5d" />
-      <circle cx="128" cy="60" r="4.5" fill="#5fae5d" />
-      <circle cx="136" cy="76" r="3.5" fill="#5fae5d" />
-      <ellipse cx="100" cy="118" rx="28" ry="16" fill="#a5dc8e" />
-      <circle cx="92" cy="112" r="2.4" fill="#3d7a3c" />
-      <circle cx="108" cy="112" r="2.4" fill="#3d7a3c" />
-      <Face y={92} gap={22} dark="#21412a" />
-      <Smile y={121} color="#21412a" />
-    </g>
-  );
-}
-
-function Owl({ part }: Part) {
-  if (part === 'back')
-    return (
-      <g>
-        <path d="M52 62 L60 30 L80 52 Z" fill="#8f6a4c" />
-        <path d="M148 62 L140 30 L120 52 Z" fill="#8f6a4c" />
-        <path d="M48 120 Q48 48 100 46 Q152 48 152 120 Q152 182 100 182 Q48 182 48 120 Z" fill="#a47b58" />
-        <ellipse cx="100" cy="148" rx="30" ry="28" fill="#f1dfc4" />
-        <path d="M86 140 q4 4 8 0 M106 140 q4 4 8 0 M96 154 q4 4 8 0" fill="none" stroke="#d4b78f" strokeWidth="2.4" strokeLinecap="round" />
-      </g>
-    );
-  return (
-    <g>
-      <ellipse cx="54" cy="138" rx="14" ry="30" fill="#8f6a4c" transform="rotate(14 54 138)" />
-      <ellipse cx="146" cy="138" rx="14" ry="30" fill="#8f6a4c" transform="rotate(-14 146 138)" />
-      <path d="M84 180 l-6 8 M84 180 l0 9 M84 180 l6 8 M116 180 l-6 8 M116 180 l0 9 M116 180 l6 8" stroke="#f3a13a" strokeWidth="3.5" strokeLinecap="round" />
-      <circle cx="78" cy="98" r="22" fill="#fff8ec" />
-      <circle cx="122" cy="98" r="22" fill="#fff8ec" />
-      <circle cx="78" cy="100" r="11" fill="#2b2320" />
-      <circle cx="122" cy="100" r="11" fill="#2b2320" />
-      <circle cx="82" cy="95" r="3.6" fill="#fff" />
-      <circle cx="126" cy="95" r="3.6" fill="#fff" />
-      <path d="M93 116 L107 116 L100 128 Z" fill="#f3a13a" />
-      <ellipse cx="62" cy="124" rx="8" ry="5" fill="#ff9db0" opacity="0.6" />
-      <ellipse cx="138" cy="124" rx="8" ry="5" fill="#ff9db0" opacity="0.6" />
-    </g>
-  );
-}
-
-const BODIES: Record<string, (p: Part) => any> = {
-  bear: Bear,
-  rabbit: Rabbit,
-  cat: Cat,
-  dog: Dog,
-  fish: Fish,
-  otter: Otter,
-  seal: Seal,
-  dino: Dino,
-  owl: Owl,
-};
-
 // ---------- 服裝 ----------
 
 function Outfit({ id, pet }: { id: string; pet: PetDef }) {
   const t = pet.top;
   const e = pet.eye;
   const n = pet.neck;
-  const sx = pet.w;
   const slot = OUTFITS.find((o) => o.id === id)?.slot;
+  const sx = slot === 'face' ? pet.fw ?? pet.w : slot === 'neck' ? pet.nw ?? pet.w : pet.w;
   const x0 = slot === 'face' ? pet.ex ?? 100 : slot === 'neck' ? pet.nx ?? 100 : pet.hx ?? 100;
   const at = (y: number) => `translate(${x0} ${y}) scale(${sx}) translate(-100 0)`;
   const [hx, hy] = pet.hold ?? [150, 152];
@@ -810,15 +525,18 @@ function GarmentArt({ id }: { id: string }) {
   }
 }
 
+const PET_IMG = (id: string) => `app/pets/${id}.webp`;
+
 function Clothing({ id, pet, clip = true }: { id: string; pet: PetDef; clip?: boolean }) {
   const b = pet.body ?? { cx: 100, cy: 158, rx: 46, ry: 32, clip: [0, 0, 200, 220] as [number, number, number, number] };
-  const cid = `clip-${pet.id}-${id}`;
   const g = (
     <g transform={`translate(${b.cx} ${b.cy}) scale(${b.rx / 46} ${b.ry / 32}) translate(-100 -158)`}>
       <Garment id={id} />
     </g>
   );
   if (!clip) return g;
+  const cid = `clip-${pet.id}-${id}`;
+  const mid = `mask-${pet.id}`;
   return (
     <g>
       <defs>
@@ -826,12 +544,35 @@ function Clothing({ id, pet, clip = true }: { id: string; pet: PetDef; clip?: bo
           <rect x={b.clip[0]} y={b.clip[1]} width={b.clip[2]} height={b.clip[3]} />
         </clipPath>
       </defs>
-      <g clipPath={`url(#${cid})`}>{g}</g>
+      <g clipPath={`url(#${cid})`} mask={pet.img ? `url(#${mid})` : undefined}>
+        <g filter="url(#pet-ink)">{g}</g>
+      </g>
     </g>
   );
 }
 
 const SLOT_ORDER: Slot[] = ['body', 'neck', 'face', 'head', 'hold'];
+
+/** 讓服裝和寵物圖同一種畫風：粉彩、咖啡色手繪外框、略帶筆觸。 */
+export function PetInkDefs() {
+  return (
+    <defs>
+      <filter id="pet-ink" x="-20%" y="-20%" width="140%" height="140%" colorInterpolationFilters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="wob" />
+        <feColorMatrix in="wob" type="matrix" values="0.66 0.12 0.12 0 0.11  0.1 0.68 0.12 0 0.11  0.1 0.12 0.66 0 0.11  0 0 0 1 0" result="soft" />
+        <feMorphology in="wob" operator="dilate" radius="1.6" result="fat" />
+        <feFlood floodColor="#b98d6e" result="ink" />
+        <feComposite in="ink" in2="fat" operator="in" result="line" />
+        <feDisplacementMap in="line" in2="n" scale="2.6" xChannelSelector="G" yChannelSelector="R" result="line2" />
+        <feMerge>
+          <feMergeNode in="line2" />
+          <feMergeNode in="soft" />
+        </feMerge>
+      </filter>
+    </defs>
+  );
+}
 
 /** 畫一隻寵物，可穿戴服裝。size 為像素寬高。 */
 export function PetArt({
@@ -848,8 +589,13 @@ export function PetArt({
   label?: string;
 }) {
   const def = PETS.find((p) => p.id === pet) ?? PETS[0];
-  const Body = BODIES[def.id] ?? Bear;
+  const [ix, iy, iw, ih] = def.img ?? [10, 10, 180, 180];
+  const href = PET_IMG(def.id);
   const outfitIds = SLOT_ORDER.map((s) => equipped?.[s]).filter((x): x is string => !!x);
+  const front = def.front ?? [];
+  const fid = `front-${def.id}`;
+  const mid = `mask-${def.id}`;
+  const img = <image href={href} x={ix} y={iy} width={iw} height={ih} preserveAspectRatio="none" />;
   return (
     <svg
       className={bounce ? 'pet-art bounce' : 'pet-art'}
@@ -859,15 +605,32 @@ export function PetArt({
       role="img"
       aria-label={label ?? def.name}
     >
-      <ellipse cx="100" cy="190" rx="54" ry="8" fill="rgba(0,0,0,0.12)" />
-      <Body part="back" />
-      {equipped?.body && <Clothing id={equipped.body} pet={def} />}
-      <Body part="front" />
-      {outfitIds
-        .filter((id) => OUTFITS.find((o) => o.id === id)?.slot !== 'body')
-        .map((id) => (
-          <Outfit key={id} id={id} pet={def} />
-        ))}
+      <PetInkDefs />
+      <ellipse cx="100" cy={def.id === 'fish' ? 192 : 194} rx="58" ry="7" fill="rgba(120,90,60,0.13)" />
+      {img}
+      {equipped?.body && (
+        <>
+          <defs>
+            <mask id={mid} style={{ maskType: 'alpha' }} maskUnits="userSpaceOnUse" x="0" y="-40" width="200" height="240">
+              {img}
+            </mask>
+            <clipPath id={fid}>
+              {front.map(([cx, cy, rx, ry], i) => (
+                <ellipse key={i} cx={cx} cy={cy} rx={rx} ry={ry} />
+              ))}
+            </clipPath>
+          </defs>
+          <Clothing id={equipped.body} pet={def} />
+          {front.length > 0 && <g clipPath={`url(#${fid})`}>{img}</g>}
+        </>
+      )}
+      <g filter="url(#pet-ink)">
+        {outfitIds
+          .filter((id) => OUTFITS.find((o) => o.id === id)?.slot !== 'body')
+          .map((id) => (
+            <Outfit key={id} id={id} pet={def} />
+          ))}
+      </g>
     </svg>
   );
 }
@@ -908,7 +671,10 @@ export function OutfitThumb({ id, size = 64 }: { id: string; size?: number }) {
   if (OUTFITS.find((o) => o.id === id)?.slot === 'body') {
     return (
       <svg viewBox="44 116 112 90" width={size} height={size} aria-hidden="true">
-        <Clothing id={id} pet={{ id: 'thumb', name: '', top: 0, eye: 0, neck: 0, w: 1 }} clip={false} />
+        <PetInkDefs />
+        <g filter="url(#pet-ink)">
+          <Clothing id={id} pet={{ id: 'thumb', name: '', top: 0, eye: 0, neck: 0, w: 1 }} clip={false} />
+        </g>
       </svg>
     );
   }
@@ -919,7 +685,10 @@ export function OutfitThumb({ id, size = 64 }: { id: string; size?: number }) {
     id in neckShift ? { ...raw, neck: neckShift[id] } : id === 'headphones' ? shift : id === 'sakura' ? { ...raw, top: -10 } : id === 'starstickers' ? { ...raw, eye: -14 } : { ...raw, hold: [0, 0] };
   return (
     <svg viewBox={THUMB_VIEW[id] ?? '0 -60 200 200'} width={size} height={size} aria-hidden="true">
-      <Outfit id={id} pet={fake} />
+      <PetInkDefs />
+      <g filter="url(#pet-ink)">
+        <Outfit id={id} pet={fake} />
+      </g>
     </svg>
   );
 }

@@ -12,6 +12,7 @@
 //   b-<lang>                重點標記  { items: { "section:itemKey": [bookmarked(0/1), updatedAt] } }
 //   a-<YYYY-MM-DD>          每日活動  { items: ActivityEvent[] }
 //   pet                     寵物（點數花費、服裝）  較新者勝
+//   m-<lang>-<n>            錯題集  { items: { id: Mistake } }（分 4 片，每題較新者勝）
 import * as api from './api.js';
 import { BACKUP_FORMAT, BACKUP_VERSION } from './backup.js';
 import { completeEventId, quizEventId } from './daily.js';
@@ -126,6 +127,12 @@ function buildShards(data) {
     const pets = api.loadPets();
     if (pets.updatedAt)
         out.set('pet', { ...pets });
+    for (const m of Object.values(api.loadMistakes())) {
+        if (!m.lang)
+            continue;
+        const { id, ...rest } = m;
+        bucket(`m-${m.lang}-${hash(id) % 4}`)[id] = rest;
+    }
     return out;
 }
 const isRec = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -320,6 +327,13 @@ export async function initCloud(onRemote) {
             const petDoc = snap.docs.find((d) => d.id === 'pet' && d.exists);
             if (petDoc)
                 api.mergePets(petDoc.data());
+            for (const d of snap.docs) {
+                if (!d.exists || !/^m-[a-z]+-\d$/.test(d.id))
+                    continue;
+                const items = d.data()?.items;
+                if (items)
+                    api.mergeMistakes(items);
+            }
             const { data } = api.mergeIntoLocal(docsToBackup(snap.docs), false);
             const first = !ready;
             ready = true;

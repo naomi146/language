@@ -11,10 +11,10 @@
     "noImplicitAny": true,
     "skipLibCheck": true,
     "outDir": "../app",
-    "rootDir": "src",
+    "rootDir": ".",
     "removeComments": false,
     "newLine": "lf",
     "types": []
   },
-  "include": ["src"]
+  "include": ["."]
 }

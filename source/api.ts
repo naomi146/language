@@ -253,6 +253,153 @@ export function mergePets(other: unknown): boolean {
   return false;
 }
 
+
+// ---------- 錯題集（新功能：單字以外的測驗錯題） ----------
+
+const LS_MISTAKES = 'la-mistakes';
+
+export interface Mistake {
+  id: string;
+  lang: string;
+  category: string;
+  q: string;
+  options: string[];
+  answer: number;
+  explain: string;
+  source: string;
+  audioText?: string;
+  level?: string;
+  /** 最近一次選的答案 */
+  picked: number;
+  wrongCount: number;
+  /** 已掌握：不再顯示在待複習 */
+  mastered: boolean;
+  updatedAt: string;
+}
+export type MistakeMap = Record<string, Mistake>;
+
+/** 同一題（題幹＋選項，不論選項順序）算同一個 id。 */
+export function mistakeId(lang: string, category: string, q: string, options: string[]): string {
+  const s = `${lang}|${category}|${q}|${[...options].sort().join('|')}`;
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 16777619);
+    h2 = Math.imul(h2 + c, 2246822519) ^ (h2 >>> 13);
+  }
+  return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36);
+}
+
+export function normalizeMistakes(v: unknown): MistakeMap {
+  const out: MistakeMap = {};
+  if (!isRecord(v)) return out;
+  for (const [id, m] of Object.entries(v)) {
+    if (!isRecord(m) || typeof m.q !== 'string' || !Array.isArray(m.options)) continue;
+    const options = m.options.filter((x): x is string => typeof x === 'string');
+    const answer = typeof m.answer === 'number' ? m.answer : -1;
+    if (options.length < 2 || answer < 0 || answer >= options.length) continue;
+    out[id] = {
+      id,
+      lang: typeof m.lang === 'string' ? m.lang : '',
+      category: typeof m.category === 'string' ? m.category : '',
+      q: m.q,
+      options,
+      answer,
+      explain: typeof m.explain === 'string' ? m.explain : '',
+      source: typeof m.source === 'string' ? m.source : '',
+      audioText: typeof m.audioText === 'string' && m.audioText ? m.audioText : undefined,
+      level: typeof m.level === 'string' && m.level ? m.level : undefined,
+      picked: typeof m.picked === 'number' ? m.picked : -1,
+      wrongCount: typeof m.wrongCount === 'number' && m.wrongCount > 0 ? Math.floor(m.wrongCount) : 1,
+      mastered: m.mastered === true,
+      updatedAt: typeof m.updatedAt === 'string' ? m.updatedAt : '',
+    };
+  }
+  return out;
+}
+
+export function loadMistakes(): MistakeMap {
+  return normalizeMistakes(readLocal<unknown>(LS_MISTAKES, null));
+}
+
+function saveMistakes(map: MistakeMap): MistakeMap {
+  writeLocal(LS_MISTAKES, map);
+  notifyChange();
+  return map;
+}
+
+/** 測驗結束時記錄：答錯的題目加入錯題集（次數 +1）；之前錯過、這次答對的題目標記已掌握。 */
+export function recordMistakes(
+  lang: string,
+  category: string,
+  answers: { q: string; options: string[]; answer: number; explain: string; source: string; audioText?: string; level?: string; picked: number | null }[],
+): MistakeMap {
+  const map = loadMistakes();
+  const now = new Date().toISOString();
+  let changed = false;
+  for (const a of answers) {
+    const id = mistakeId(lang, category, a.q, a.options);
+    const cur = map[id];
+    const correct = a.picked === a.answer;
+    if (correct) {
+      if (cur && !cur.mastered) {
+        map[id] = { ...cur, mastered: true, updatedAt: now };
+        changed = true;
+      }
+      continue;
+    }
+    map[id] = {
+      id,
+      lang,
+      category,
+      q: a.q,
+      options: [...a.options],
+      answer: a.answer,
+      explain: a.explain,
+      source: a.source,
+      audioText: a.audioText,
+      level: a.level,
+      picked: a.picked ?? -1,
+      wrongCount: (cur?.wrongCount ?? 0) + 1,
+      mastered: false,
+      updatedAt: now,
+    };
+    changed = true;
+  }
+  return changed ? saveMistakes(map) : map;
+}
+
+export function setMistakeMastered(id: string, mastered: boolean): MistakeMap {
+  const map = loadMistakes();
+  if (!map[id]) return map;
+  map[id] = { ...map[id], mastered, updatedAt: new Date().toISOString() };
+  return saveMistakes(map);
+}
+
+/** 合併另一份錯題集（雲端、備份或其他裝置）：每一題較新者勝。回傳是否有更新。 */
+export function mergeMistakes(other: unknown): boolean {
+  const o = normalizeMistakes(other);
+  const map = loadMistakes();
+  let changed = false;
+  for (const [id, m] of Object.entries(o)) {
+    const cur = map[id];
+    if (!cur || (m.updatedAt && m.updatedAt > cur.updatedAt)) {
+      map[id] = m;
+      changed = true;
+    }
+  }
+  if (changed) writeLocal(LS_MISTAKES, map);
+  return changed;
+}
+
+/** 某語言目前還沒掌握的錯題，答錯次數多、最近的排前面。 */
+export function openMistakes(map: MistakeMap, lang: string): Mistake[] {
+  return Object.values(map)
+    .filter((m) => m.lang === lang && !m.mastered)
+    .sort((a, b) => b.wrongCount - a.wrongCount || (a.updatedAt < b.updatedAt ? 1 : -1));
+}
+
 // ---------- 整份本機資料（備份、同步共用） ----------
 
 export function readLocalData(): LocalData {
@@ -283,12 +430,13 @@ export function mergeIntoLocal(backup: ProgressBackup, notify = true): { data: L
 }
 
 /** 組裝目前本機資料的備份物件。 */
-export function exportBackup(): ProgressBackup & { pets: PetState } {
-  return { ...buildBackup(readLocalData(), new Date().toISOString()), pets: loadPets() };
+export function exportBackup(): ProgressBackup & { pets: PetState; mistakes: MistakeMap } {
+  return { ...buildBackup(readLocalData(), new Date().toISOString()), pets: loadPets(), mistakes: loadMistakes() };
 }
 
 /** 匯入備份：呼叫端須先以 parseBackup 驗證。 */
-export function importBackup(backup: ProgressBackup, pets?: unknown): { data: LocalData; report: MergeReport } {
+export function importBackup(backup: ProgressBackup, pets?: unknown, mistakes?: unknown): { data: LocalData; report: MergeReport } {
   if (pets) mergePets(pets);
+  if (mistakes) mergeMistakes(mistakes);
   return mergeIntoLocal(backup);
 }

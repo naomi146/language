@@ -912,3 +912,46 @@ p { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* 標題旁的寵物小圖 */
+.top-title h1 { position: relative; }
+.title-pet { display: inline-flex; align-items: flex-end; margin-left: 10px; padding: 0; border: 0; background: none; cursor: pointer; vertical-align: middle; transform-origin: 50% 90%; animation: pet-idle 2.8s ease-in-out infinite; }
+.title-pet .pet-art { width: 40px; height: 48px; margin: -10px 0 -6px; }
+.title-pet:hover, .title-pet:focus-visible { animation: hop 0.6s ease; }
+@keyframes pet-idle {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  20% { transform: translateY(-3px) rotate(-5deg); }
+  40% { transform: translateY(0) rotate(0); }
+  60% { transform: translateY(-2px) rotate(5deg); }
+  80% { transform: translateY(0) rotate(0); }
+}
+@media (prefers-reduced-motion: reduce) { .title-pet { animation: none; } }
+
+/* 錯題集 */
+.panel > .seg { margin-bottom: 14px; }
+.mistake-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.mistake { display: grid; gap: 10px; padding: 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); }
+.mistake-head { display: flex; flex-wrap: wrap; gap: 6px; }
+.mistake-q { margin: 0; font-weight: 700; font-size: 16px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mistake .btn.sm { justify-self: start; }
+.mistake-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.opt-note { margin-left: auto; font-size: 12px; font-weight: 800; color: var(--ng); white-space: nowrap; }
+.fb.ok { background: var(--ok-bg); color: var(--ok); font-weight: 700; }
+.fb.ng { background: var(--ng-bg); color: var(--ng); font-weight: 700; }
+@media (max-width: 640px) {
+  .mistake { padding: 14px 12px; }
+  .mistake-actions .btn { flex: 1 1 auto; justify-content: center; }
+}
+
+/* UID 帳號同步 */
+.account-panel h3 { display: flex; align-items: center; gap: 8px; }
+.account-panel > .seg { margin-bottom: 12px; }
+.uid-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 14px; background: var(--ac-soft); margin-bottom: 12px; }
+.uid-card p { margin: 0; }
+.uid-text { font: 800 26px/1.2 Nunito, ui-monospace, monospace; letter-spacing: 0.08em; color: var(--ac-text); user-select: all; }
+.acct-form { display: grid; gap: 10px; max-width: 420px; margin-top: 4px; }
+.acct-form label { display: grid; gap: 4px; font-size: 14px; font-weight: 700; color: var(--ink-2); }
+.acct-form input { min-height: 44px; padding: 8px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; }
+.acct-form input:focus { outline: none; border-color: var(--ac); box-shadow: 0 0 0 3px var(--ac-soft); }
+.acct-form .btn { justify-self: start; }
+.acct-msg { margin-top: 10px; }

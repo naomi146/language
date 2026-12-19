@@ -28,6 +28,7 @@ import type {
   WordItem,
 } from './types.js';
 import { initCloud, onSyncState } from './cloud.js';
+import * as account from './account.js';
 import type { SyncState } from './cloud.js';
 import { speak, speakLines, stopSpeaking } from './speech.js';
 import { ChapterJump, ChipRow, Icon, LETTERS, PageJump, Pagination, Practice, Segmented } from './ui.js';
@@ -102,7 +103,7 @@ const SEC: Record<Section, { label: string; glyph: string; hint: string }> = {
   videos: { label: '影片', glyph: '影', hint: '精選 YouTube 學習影片' },
   novels: { label: '小說', glyph: '說', hint: '分級讀本，一章一章讀' },
   quiz: { label: '測驗', glyph: '測', hint: '每份 10 題四選一，自動存成績' },
-  review: { label: '待複習', glyph: '複', hint: '測驗答錯的單字' },
+  review: { label: '待複習', glyph: '複', hint: '答錯的單字與錯題集' },
   bookmarks: { label: '重點標記', glyph: '標', hint: '你加星號的項目' },
   stats: { label: '統計與備份', glyph: '計', hint: '每日進度、成績、單字統計、備份' },
   pets: { label: '我的寵物', glyph: '寵', hint: '完成單元得點數，兌換服裝' },
@@ -236,7 +237,7 @@ export default function App() {
   const [activity, setActivity] = useState<ActivityEvent[]>([]);
   const [dailyRange, setDailyRange] = useState<number>(7);
   const [dailyScope, setDailyScope] = useState<string>('current');
-  const [pendingBackup, setPendingBackup] = useState<(ProgressBackup & { pets?: unknown }) | null>(null);
+  const [pendingBackup, setPendingBackup] = useState<(ProgressBackup & { pets?: unknown; mistakes?: unknown }) | null>(null);
   const [backupMsg, setBackupMsg] = useState<string>('');
   const [backupText, setBackupText] = useState<string>('');
   const backupFileRef = useRef<HTMLInputElement | null>(null);
@@ -249,6 +250,18 @@ export default function App() {
   const [playingKey, setPlayingKey] = useState<string | null>(null);
   const [sync, setSync] = useState<{ state: SyncState; err: string }>({ state: 'connecting', err: '' });
   const [pets, setPets] = useState<PetState>(() => api.loadPets());
+  const [mistakes, setMistakes] = useState<api.MistakeMap>(() => api.loadMistakes());
+  const [acct, setAcct] = useState(() => account.accountInfo());
+  const [acctMode, setAcctMode] = useState<'login' | 'new'>('login');
+  const [acctUid, setAcctUid] = useState('');
+  const [acctPw, setAcctPw] = useState('');
+  const [acctPw2, setAcctPw2] = useState('');
+  const [acctBusy, setAcctBusy] = useState(false);
+  const [acctMsg, setAcctMsg] = useState('');
+  const [pwChange, setPwChange] = useState<{ old: string; next: string } | null>(null);
+  const [reviewTab, setReviewTab] = useState<'words' | 'mistakes'>('words');
+  const [mistakeCat, setMistakeCat] = useState('all');
+  const [retry, setRetry] = useState<Record<string, number>>({});
   const [petBounce, setPetBounce] = useState(0);
   const [buying, setBuying] = useState<string | null>(null);
   const [petPickOpen, setPetPickOpen] = useState(false);
@@ -312,6 +325,7 @@ export default function App() {
     setActivity(d.activity);
     setBookmarks(d.bookmarks);
     setPets(api.loadPets());
+    setMistakes(api.loadMistakes());
   }, []);
 
   useEffect(() => {
@@ -323,10 +337,13 @@ export default function App() {
     void api.loadWordStats().then(setWordStats);
     const off = onSyncState((state, err) => setSync({ state, err }));
     void initCloud(applyLocal);
+    const offAcct = account.onAccount(() => setAcct(account.accountInfo()));
+    account.initAccount(applyLocal);
     const onBytes = (key: string, bytes: number) => setLoadingBytes((b) => ({ ...b, [key]: bytes }));
     byteListeners.add(onBytes);
     return () => {
       off();
+      offAcct();
       byteListeners.delete(onBytes);
     };
   }, [applyLocal]);
@@ -497,7 +514,9 @@ export default function App() {
   const updatePets = (fn: (p: PetState) => PetState) => setPets((prev) => api.savePets(fn(prev)));
 
   // 待複習數量、重點標記數量（目前語言）
-  const reviewCount = wrongListFrom(wordStats, progress, lang).length;
+  const openMistakeList = api.openMistakes(mistakes, lang);
+  const wordReviewCount = wrongListFrom(wordStats, progress, lang).length;
+  const reviewCount = wordReviewCount + openMistakeList.length;
   const bookmarkTotal = bookmarkCount(bookmarks, lang);
 
   const toggleBookmark = (s: BookmarkSection, itemKey: string) => {
@@ -1306,6 +1325,17 @@ export default function App() {
       .map((question, i) => (question.wordKey ? { wordKey: question.wordKey, correct: q.picked[i] === question.answer } : null))
       .filter((v): v is { wordKey: string; correct: boolean } => v !== null);
     api.saveQuiz(result, wordAnswers);
+    if (q.category !== 'words') {
+      setMistakes(
+        api.recordMistakes(
+          lang,
+          q.category,
+          q.questions
+            .map((question, i) => ({ ...question, picked: q.picked[i] }))
+            .filter((question) => !question.wordKey),
+        ),
+      );
+    }
     setActivity(
       api.recordActivity({
         id: quizEventId(result),
@@ -1585,23 +1615,144 @@ export default function App() {
     </ul>
   );
 
+  const CAT_NAME: Record<string, string> = { grammar: '文法', listening: '聽力', reading: '閱讀', words: '單字' };
+
+  const renderMistakes = () => {
+    const cats = ['grammar', 'listening', 'reading'].filter((c) => openMistakeList.some((m) => m.category === c));
+    const list = mistakeCat === 'all' ? openMistakeList : openMistakeList.filter((m) => m.category === mistakeCat);
+    if (openMistakeList.length === 0) {
+      return (
+        <div className="empty happy">
+          <PetArt pet={activePet.id} equipped={activeEquip} size={100} />
+          <p>目前沒有文法、聽力或閱讀的錯題。測驗答錯的題目會自動收進這裡。</p>
+        </div>
+      );
+    }
+    return (
+      <>
+        {cats.length > 1 && (
+          <ChipRow
+            label="錯題分類"
+            value={mistakeCat}
+            onChange={setMistakeCat}
+            options={[
+              { value: 'all', label: '全部', count: openMistakeList.length },
+              ...cats.map((c) => ({ value: c, label: CAT_NAME[c] ?? c, count: openMistakeList.filter((m) => m.category === c).length })),
+            ]}
+          />
+        )}
+        <ol className="mistake-list">
+          {list.map((m) => {
+            const tried = retry[m.id];
+            const practicing = tried !== undefined;
+            const answered = practicing && tried >= 0;
+            return (
+              <li key={m.id} className="mistake">
+                <div className="mistake-head">
+                  <span className="tag">{CAT_NAME[m.category] ?? m.category}</span>
+                  {m.level && <span className="tag soft">{m.level}</span>}
+                  <span className="tag warn">答錯 {m.wrongCount} 次</span>
+                </div>
+                <p className="mistake-q">{m.q}</p>
+                {m.audioText && (
+                  <button type="button" className="btn sm" onClick={() => speak(m.audioText as string, ttsLocale)}>
+                    <Icon name="speaker" size={16} /> 播放音檔
+                  </button>
+                )}
+                <div className="opts">
+                  {m.options.map((o, oi) => {
+                    let cls = 'opt';
+                    if (!practicing) cls += oi === m.answer ? ' ok' : oi === m.picked ? ' ng' : ' dim';
+                    else if (answered) cls += oi === m.answer ? ' ok' : oi === tried ? ' ng' : ' dim';
+                    return (
+                      <button
+                        key={oi}
+                        type="button"
+                        className={cls}
+                        disabled={!practicing || answered}
+                        onClick={() => setRetry((r) => ({ ...r, [m.id]: oi }))}
+                      >
+                        <span className="opt-l">{'ABCD'[oi] ?? oi + 1}</span>
+                        <span className="opt-t" lang={lang}>{o}</span>
+                        {!practicing && oi === m.picked && oi !== m.answer && <span className="opt-note">你選的</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+                {(!practicing || answered) && (
+                  <>
+                    {answered && (
+                      <p className={tried === m.answer ? 'fb ok' : 'fb ng'}>{tried === m.answer ? '答對了！' : `還不對，正確答案是 ${'ABCD'[m.answer]}。`}</p>
+                    )}
+                    {m.explain && <p className="muted">{m.explain}</p>}
+                    {m.source && <p className="muted small">出處：{m.source}</p>}
+                  </>
+                )}
+                <div className="mistake-actions">
+                  {!practicing ? (
+                    <button type="button" className="btn" onClick={() => setRetry((r) => ({ ...r, [m.id]: -1 }))}>
+                      <Icon name="refresh" size={16} /> 遮住答案再練一次
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() =>
+                        setRetry((r) => {
+                          const n = { ...r };
+                          delete n[m.id];
+                          return n;
+                        })
+                      }
+                    >
+                      看答案
+                    </button>
+                  )}
+                  <button type="button" className="btn done-btn" onClick={() => setMistakes(api.setMistakeMastered(m.id, true))}>
+                    <Icon name="check" size={16} /> 已掌握
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </>
+    );
+  };
+
   const renderReview = () => {
     const wordsData = loaded[`${lang}-words`];
     const words = (wordsData?.items ?? []) as unknown as WordItem[];
     const wordByKey = new Map(words.map((w) => [w.key, w]));
     const wrongList = wrongListFrom(wordStats, progress, lang);
+    const tab = reviewTab;
     return (
       <div className="panel">
         <div className="panel-head">
           <div>
-            <h3>{wrongList.length} 個單字待複習</h3>
-            <p className="muted small">測驗答錯的單字會出現在這裡；標記為已學會或在測驗中答對後自動移出。</p>
+            <h3>{tab === 'words' ? `${wrongList.length} 個單字待複習` : `錯題集 ${openMistakeList.length} 題`}</h3>
+            <p className="muted small">
+              {tab === 'words'
+                ? '測驗答錯的單字會出現在這裡；標記為已學會或在測驗中答對後自動移出。'
+                : '文法、聽力、閱讀測驗答錯的題目；按「已掌握」或之後測驗再遇到時答對就會移出。'}
+            </p>
           </div>
           <button type="button" className="btn primary" onClick={() => selectSection('quiz')}>
             前往測驗複習
           </button>
         </div>
-        {!wordsData ? (
+        <Segmented
+          label="待複習種類"
+          value={tab}
+          onChange={(v) => setReviewTab(v as 'words' | 'mistakes')}
+          options={[
+            { value: 'words', label: `單字 ${wrongList.length}` },
+            { value: 'mistakes', label: `錯題集 ${openMistakeList.length}` },
+          ]}
+        />
+        {tab === 'mistakes' ? (
+          renderMistakes()
+        ) : !wordsData ? (
           loadingView(`${lang}-words`, () => ensureLoaded(lang, 'words'))
         ) : wrongList.length === 0 ? (
           <div className="empty happy">
@@ -1848,12 +1999,15 @@ export default function App() {
       const text = await file.text();
       const backup = parseBackup(text); // 格式錯誤在此 throw，不更動任何資料
       let pets: unknown;
+      let mistakes: unknown;
       try {
-        pets = (JSON.parse(text) as { pets?: unknown }).pets;
+        const raw = JSON.parse(text) as { pets?: unknown; mistakes?: unknown };
+        pets = raw.pets;
+        mistakes = raw.mistakes;
       } catch {
         pets = undefined;
       }
-      setPendingBackup({ ...backup, pets });
+      setPendingBackup({ ...backup, pets, mistakes });
       setBackupMsg('');
     } catch (err) {
       setBackupMsg(err instanceof Error ? err.message : '備份檔格式錯誤，未匯入任何資料。');
@@ -1862,7 +2016,7 @@ export default function App() {
 
   const handleConfirmImport = () => {
     if (!pendingBackup) return;
-    const { data, report } = api.importBackup(pendingBackup, pendingBackup.pets);
+    const { data, report } = api.importBackup(pendingBackup, pendingBackup.pets, pendingBackup.mistakes);
     applyLocal(data);
     setPendingBackup(null);
     setBackupMsg(
@@ -1879,7 +2033,179 @@ export default function App() {
     return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('zh-TW');
   };
 
+  const acctSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (acctBusy) return;
+    setAcctMsg('');
+    if (acctMode === 'new') {
+      if (acctPw.length < 6) return setAcctMsg('密碼至少要 6 個字。');
+      if (acctPw !== acctPw2) return setAcctMsg('兩次輸入的密碼不一樣。');
+    } else if (!acctUid.trim() || !acctPw) return setAcctMsg('請輸入 UID 和密碼。');
+    setAcctBusy(true);
+    try {
+      if (acctMode === 'new') {
+        const uid = await account.register(acctPw);
+        setAcctMsg(`帳號建立好了！你的 UID 是 ${uid}，請記下來，換裝置時用 UID 和密碼登入。`);
+      } else {
+        await account.login(acctUid.trim(), acctPw);
+        setAcctMsg('登入成功，進度已合併同步。');
+      }
+      setAcctPw('');
+      setAcctPw2('');
+    } catch (err) {
+      setAcctMsg(err instanceof Error ? err.message : '操作失敗，請再試一次。');
+    } finally {
+      setAcctBusy(false);
+      setAcct(account.accountInfo());
+    }
+  };
+
+  const acctChangePw = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pwChange || acctBusy) return;
+    if (pwChange.next.length < 6) return setAcctMsg('新密碼至少要 6 個字。');
+    setAcctBusy(true);
+    try {
+      await account.changePassword(pwChange.old, pwChange.next);
+      setPwChange(null);
+      setAcctMsg('密碼已更新，其他裝置需要用新密碼重新登入。');
+    } catch (err) {
+      setAcctMsg(err instanceof Error ? err.message : '修改失敗');
+    } finally {
+      setAcctBusy(false);
+    }
+  };
+
+  const renderAccount = () => (
+    <div className="panel account-panel">
+      <div className="panel-head">
+        <div>
+          <h3>
+            <Icon name="user" size={20} /> UID 帳號同步
+          </h3>
+          <p className="muted small">用自己的 UID 和密碼登入，手機、平板、電腦的進度、錯題集和寵物都會同步。</p>
+        </div>
+      </div>
+      {!acct.configured ? (
+        <p className="note">同步伺服器還沒設定好，設定後這裡就能建立帳號。目前進度先存在這台裝置。</p>
+      ) : acct.uid ? (
+        <>
+          <div className="uid-card">
+            <div>
+              <p className="muted small">你的 UID</p>
+              <p className="uid-text">{acct.uid}</p>
+              <p className="muted small">
+                {acct.state === 'syncing'
+                  ? '同步中…'
+                  : acct.state === 'error'
+                    ? acct.message
+                    : acct.lastSync
+                      ? `上次同步：${fmtDate(acct.lastSync)}`
+                      : '已登入'}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn sm"
+              onClick={() => {
+                void navigator.clipboard?.writeText(acct.uid).then(
+                  () => toast('已複製 UID'),
+                  () => toast('無法自動複製，請手動記下 UID'),
+                );
+              }}
+            >
+              <Icon name="copy" size={16} /> 複製
+            </button>
+          </div>
+          <div className="actions">
+            <button type="button" className="btn primary" disabled={acct.state === 'syncing'} onClick={() => void account.syncNow()}>
+              <Icon name="refresh" size={16} /> 立即同步
+            </button>
+            <button type="button" className="btn" onClick={() => setPwChange(pwChange ? null : { old: '', next: '' })}>
+              <Icon name="lock" size={16} /> 修改密碼
+            </button>
+            <button type="button" className="btn" onClick={() => void account.logout().then(() => setAcctMsg('已登出，這台裝置的進度仍會保留。'))}>
+              登出
+            </button>
+          </div>
+          {pwChange && (
+            <form className="acct-form" onSubmit={(e: React.FormEvent) => void acctChangePw(e)}>
+              <input type="text" name="username" autoComplete="username" value={acct.uid} readOnly hidden />
+              <label>
+                <span>原本的密碼</span>
+                <input type="password" autoComplete="current-password" value={pwChange.old} onChange={(e: React.ChangeEvent) => setPwChange({ ...pwChange, old: e.target.value })} />
+              </label>
+              <label>
+                <span>新密碼（至少 6 個字）</span>
+                <input type="password" autoComplete="new-password" value={pwChange.next} onChange={(e: React.ChangeEvent) => setPwChange({ ...pwChange, next: e.target.value })} />
+              </label>
+              <button type="submit" className="btn primary" disabled={acctBusy}>
+                更新密碼
+              </button>
+            </form>
+          )}
+        </>
+      ) : (
+        <>
+          <Segmented
+            label="登入或建立帳號"
+            value={acctMode}
+            onChange={(v) => {
+              setAcctMode(v as 'login' | 'new');
+              setAcctMsg('');
+            }}
+            options={[
+              { value: 'login', label: '用 UID 登入' },
+              { value: 'new', label: '建立新帳號' },
+            ]}
+          />
+          <form className="acct-form" onSubmit={(e: React.FormEvent) => void acctSubmit(e)}>
+            {acctMode === 'login' ? (
+              <label>
+                <span>UID</span>
+                <input
+                  type="text"
+                  name="username"
+                  autoComplete="username"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  placeholder="例如 AB12-CD34"
+                  value={acctUid}
+                  onChange={(e: React.ChangeEvent) => setAcctUid(e.target.value)}
+                />
+              </label>
+            ) : (
+              <p className="muted small">設定一組密碼，系統會給你一個專屬 UID。</p>
+            )}
+            <label>
+              <span>{acctMode === 'new' ? '設定密碼（至少 6 個字）' : '密碼'}</span>
+              <input
+                type="password"
+                autoComplete={acctMode === 'new' ? 'new-password' : 'current-password'}
+                value={acctPw}
+                onChange={(e: React.ChangeEvent) => setAcctPw(e.target.value)}
+              />
+            </label>
+            {acctMode === 'new' && (
+              <label>
+                <span>再輸入一次密碼</span>
+                <input type="password" autoComplete="new-password" value={acctPw2} onChange={(e: React.ChangeEvent) => setAcctPw2(e.target.value)} />
+              </label>
+            )}
+            <button type="submit" className="btn primary" disabled={acctBusy}>
+              {acctBusy ? '處理中…' : acctMode === 'new' ? '建立帳號' : '登入並同步'}
+            </button>
+          </form>
+          {acct.message && <p className="note">{acct.message}</p>}
+        </>
+      )}
+      {acctMsg && <p className="note acct-msg">{acctMsg}</p>}
+    </div>
+  );
+
   const renderBackup = () => (
+    <>
+    {renderAccount()}
     <div className="panel">
       <div className="panel-head">
         <div>
@@ -1952,6 +2278,7 @@ export default function App() {
         </div>
       )}
     </div>
+    </>
   );
 
   // ---------- 統計：成績與單字 ----------
@@ -2340,7 +2667,13 @@ export default function App() {
   // ---------- 頁首資訊 ----------
 
   const syncShort = () =>
-    sync.state === 'synced'
+    acct.configured && acct.uid
+      ? acct.state === 'syncing'
+        ? '同步中…'
+        : acct.state === 'error'
+          ? '同步暫停'
+          : `UID ${acct.uid}`
+      : sync.state === 'synced'
       ? '已同步'
       : sync.state === 'saving'
         ? '儲存中…'
@@ -2351,6 +2684,7 @@ export default function App() {
             : '只存在本機';
 
   function syncLong() {
+    if (acct.configured && acct.uid) return acct.state === 'error' ? acct.message : `已用 UID ${acct.uid} 同步進度。`;
     if (sync.state === 'synced' || sync.state === 'saving')
       return '進度已自動同步到你的 Claude 帳號，換裝置打開這個頁面也能接續。資料只有你自己看得到。';
     if (sync.state === 'connecting') return '正在連上雲端…';
@@ -2564,6 +2898,15 @@ export default function App() {
                 <SecIcon id={section} size={30} />
               </span>
               {SEC[section].label}
+              <button
+                type="button"
+                className="title-pet"
+                onClick={() => selectSection('pets')}
+                aria-label={`${activePet.name}，前往寵物頁`}
+                title={`${activePet.name}陪你學習`}
+              >
+                <PetArt pet={activePet.id} equipped={activeEquip} size={40} />
+              </button>
             </h1>
             <p className="top-sub">
               {meta?.nativeName ?? langMeta.nativeName} · {levelLabel}
