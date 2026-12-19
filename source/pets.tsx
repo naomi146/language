@@ -19,26 +19,30 @@ export interface PetDef {
   hx?: number;
   ex?: number;
   nx?: number;
+  /** 頭的傾斜角度（度）：頭上、臉上配件跟著轉，脖子配件轉一部分 */
+  tilt?: number;
+  /** 側面造型（小魚）：臉上只畫靠近的一邊，脖子配件改成直的環 */
+  profile?: boolean;
   /** 手上道具的位置 */
   hold?: [number, number];
   /** 圖片位置：x, y, 寬, 高（座標系 200×200） */
   img?: [number, number, number, number];
-  /** 身體（衣服用）：中心、半徑、只畫在 clip 範圍內 */
+  /** 身體（衣服用）：中心、半徑、只畫在 clip 範圍內（側面造型的衣服轉成領口朝頭，rx 是直的半徑） */
   body?: { cx: number; cy: number; rx: number; ry: number; clip: [number, number, number, number] };
   /** 衣服上面要再蓋回來的部位（頭、手腳）：橢圓 cx, cy, rx, ry */
   front?: [number, number, number, number][];
 }
 
 export const PETS: PetDef[] = [
-  { id: 'bear', name: '熊熊', top: 46, eye: 110, neck: 148, w: 1.15, fw: 1.2, nw: 1.15, hx: 100, ex: 110, nx: 104, hold: [150, 150], img: [17.8, 24.0, 164.4, 170.0], body: { cx: 108, cy: 168, rx: 58, ry: 26, clip: [0, 138, 200, 80] }, front: [[98,95,80,54],[48,172,22,20],[160,174,20,19]] },
-  { id: 'rabbit', name: '兔子', top: 54, eye: 101, neck: 142, w: 1.05, fw: 1.25, nw: 1.0, hx: 88, ex: 88, nx: 88, hold: [140, 150], img: [14.5, -2.0, 171.0, 196.0], body: { cx: 92, cy: 166, rx: 52, ry: 26, clip: [0, 136, 200, 80] }, front: [[84,98,68,46],[56,174,17,16],[114,174,21,18]] },
-  { id: 'cat', name: '貓咪', top: 46, eye: 97, neck: 134, w: 1.1, fw: 1.2, nw: 1.0, hx: 90, ex: 89, nx: 90, hold: [140, 152], img: [7.0, 26.3, 186.0, 167.7], body: { cx: 92, cy: 164, rx: 54, ry: 30, clip: [0, 128, 200, 80] }, front: [[90,88,70,48],[64,180,14,14],[102,180,14,14]] },
-  { id: 'dog', name: '狗狗', top: 48, eye: 102, neck: 136, w: 1.1, fw: 1.15, nw: 1.0, hx: 90, ex: 87, nx: 88, hold: [142, 154], img: [7.0, 44.0, 186.0, 150.0], body: { cx: 96, cy: 166, rx: 56, ry: 28, clip: [0, 130, 200, 80] }, front: [[88,90,84,48],[58,180,17,16],[120,178,19,17]] },
-  { id: 'fish', name: '小魚', top: 70, eye: 114, neck: 128, w: 0.8, fw: 0.9, nw: 0.85, hx: 62, ex: 52, nx: 96, hold: [110, 160], img: [7.0, 55.1, 186.0, 114.9], body: { cx: 126, cy: 114, rx: 42, ry: 44, clip: [96, 50, 80, 130] }, front: [[50,112,44,54]] },
-  { id: 'otter', name: '海獺', top: 40, eye: 86, neck: 128, w: 1.1, fw: 1.2, nw: 1.0, hx: 88, ex: 82, nx: 86, hold: [124, 150], img: [7.0, 34.9, 186.0, 159.1], body: { cx: 88, cy: 164, rx: 62, ry: 30, clip: [0, 124, 200, 80] }, front: [[88,84,68,48],[84,146,24,20],[40,176,18,16],[108,178,22,16]] },
-  { id: 'seal', name: '海豹', top: 90, eye: 132, neck: 158, w: 0.95, fw: 1.05, nw: 0.95, hx: 70, ex: 72, nx: 96, hold: [126, 168], img: [7.0, 84.5, 186.0, 109.5], body: { cx: 132, cy: 142, rx: 34, ry: 38, clip: [104, 90, 70, 100] }, front: [[70,136,58,48]] },
-  { id: 'dino', name: '小恐龍', top: 24, eye: 74, neck: 116, w: 1.1, fw: 1.0, nw: 1.0, hx: 76, ex: 62, nx: 82, hold: [120, 140], img: [8.5, -6.0, 183.1, 200.0], body: { cx: 102, cy: 160, rx: 62, ry: 32, clip: [0, 114, 200, 90] }, front: [[72,68,62,50],[52,180,20,16],[112,180,24,16]] },
-  { id: 'owl', name: '貓頭鷹', top: 18, eye: 74, neck: 114, w: 1.2, fw: 1.25, nw: 1.1, hx: 104, ex: 95, nx: 98, hold: [160, 150], img: [8.1, -2.0, 183.9, 196.0], body: { cx: 104, cy: 152, rx: 64, ry: 38, clip: [0, 110, 200, 90] }, front: [[98,70,72,52],[36,148,18,40],[170,152,20,40],[64,192,14,8],[112,192,14,8]] },
+  { id: 'bear', name: '熊熊', top: 44.2, eye: 105.2, neck: 147, w: 1.14, fw: 1.24, nw: 1.15, hx: 110.2, ex: 110.2, nx: 116, tilt: -13.7, hold: [150, 150], img: [17.8, 24.0, 164.4, 170.0], body: { cx: 108, cy: 168, rx: 58, ry: 26, clip: [0, 138, 200, 80] }, front: [[98,95,80,54],[48,172,22,20],[160,174,20,19]] },
+  { id: 'rabbit', name: '兔子', top: 59, eye: 105.3, neck: 141.8, w: 1.0, fw: 1.28, nw: 1.0, hx: 87.1, ex: 87.1, nx: 83.4, tilt: 9.7, hold: [140, 150], img: [14.5, -2.0, 171.0, 196.0], body: { cx: 92, cy: 166, rx: 52, ry: 26, clip: [0, 136, 200, 80] }, front: [[84,98,68,46],[56,174,17,16],[114,174,21,18]] },
+  { id: 'cat', name: '貓咪', top: 44.2, eye: 97.7, neck: 133.6, w: 1.02, fw: 1.19, nw: 1.0, hx: 88.8, ex: 88.8, nx: 87.3, tilt: 4, hold: [140, 152], img: [7.0, 26.3, 186.0, 167.7], body: { cx: 92, cy: 164, rx: 54, ry: 30, clip: [0, 128, 200, 80] }, front: [[90,88,70,48],[64,180,14,14],[102,180,14,14]] },
+  { id: 'dog', name: '狗狗', top: 48.6, eye: 105.1, neck: 135.9, w: 1.05, fw: 1.1, nw: 1.0, hx: 89.2, ex: 89.2, nx: 86.8, tilt: 7.3, hold: [142, 154], img: [7.0, 44.0, 186.0, 150.0], body: { cx: 96, cy: 166, rx: 56, ry: 28, clip: [0, 130, 200, 80] }, front: [[88,90,84,48],[58,180,17,16],[120,178,19,17]] },
+  { id: 'fish', name: '小魚', top: 70, eye: 116.1, neck: 114, w: 0.8, fw: 0.95, nw: 1.0, hx: 60, ex: 48.1, nx: 98, tilt: -20, profile: true, hold: [102, 136], img: [7.0, 55.1, 186.0, 114.9], body: { cx: 128, cy: 113, rx: 52, ry: 34, clip: [97, 40, 66, 150] }, front: [[50,112,44,54],[96,124,22,17]] },
+  { id: 'otter', name: '海獺', top: 40, eye: 89, neck: 127.6, w: 0.97, fw: 1.19, nw: 1.05, hx: 82.2, ex: 82.2, nx: 79.1, tilt: 7.7, hold: [124, 150], img: [7.0, 34.9, 186.0, 159.1], body: { cx: 88, cy: 164, rx: 62, ry: 30, clip: [0, 124, 200, 80] }, front: [[88,84,68,48],[84,146,24,20],[40,176,18,16],[108,178,22,16]] },
+  { id: 'seal', name: '海豹', top: 88.4, eye: 135.9, neck: 157.4, w: 0.85, fw: 1.03, nw: 0.95, hx: 72.3, ex: 72.3, nx: 69.5, tilt: 12.3, hold: [126, 168], img: [7.0, 84.5, 186.0, 109.5], body: { cx: 132, cy: 142, rx: 34, ry: 38, clip: [104, 90, 70, 100] }, front: [[70,136,58,48]] },
+  { id: 'dino', name: '小恐龍', top: 20, eye: 74.6, neck: 115.6, w: 0.95, fw: 1.03, nw: 0.95, hx: 62.4, ex: 62.4, nx: 62.4, tilt: 0, hold: [120, 140], img: [8.5, -6.0, 183.1, 200.0], body: { cx: 102, cy: 160, rx: 62, ry: 32, clip: [0, 114, 200, 90] }, front: [[72,68,62,50],[52,180,20,16],[112,180,24,16]] },
+  { id: 'owl', name: '貓頭鷹', top: 8.8, eye: 72.8, neck: 113.1, w: 1.2, fw: 1.26, nw: 1.1, hx: 94.5, ex: 94.5, nx: 89.8, tilt: 11, hold: [160, 150], img: [8.1, -2.0, 183.9, 196.0], body: { cx: 104, cy: 152, rx: 64, ry: 38, clip: [0, 110, 200, 90] }, front: [[98,70,72,52],[36,148,18,40],[170,152,20,40],[64,192,14,8],[112,192,14,8]] },
 ];
 
 export type Slot = 'head' | 'face' | 'neck' | 'hold' | 'body';
@@ -377,16 +381,16 @@ function Outfit({ id, pet }: { id: string; pet: PetDef }) {
 
 const BODY_E = 'M54 158 a46 32 0 1 0 92 0 a46 32 0 1 0 -92 0 Z';
 
-function Garment({ id }: { id: string }) {
+function Garment({ id, uid = 'g' }: { id: string; uid?: string }) {
   if (id !== 'dress' && id !== 'overalls') {
     return (
       <g>
         <defs>
-          <clipPath id="ge-body">
+          <clipPath id={`ge-body-${uid}`}>
             <path d={BODY_E} />
           </clipPath>
         </defs>
-        <g clipPath="url(#ge-body)">
+        <g clipPath={`url(#ge-body-${uid})`}>
           <GarmentArt id={id} />
         </g>
       </g>
@@ -527,25 +531,36 @@ function GarmentArt({ id }: { id: string }) {
 
 const PET_IMG = (id: string) => `app/pets/${id}.webp`;
 
-function Clothing({ id, pet, clip = true }: { id: string; pet: PetDef; clip?: boolean }) {
+let idSeq = 0;
+/** 每個 SVG 用自己的 id，避免同一頁多隻寵物互相引用到別人的遮罩、濾鏡。 */
+function useSvgId(): string {
+  const id = React.useId ? React.useId() : `s${++idSeq}`;
+  return id.replace(/[^a-zA-Z0-9_-]/g, '');
+}
+
+function Clothing({ id, pet, uid, clip = true }: { id: string; pet: PetDef; uid: string; clip?: boolean }) {
   const b = pet.body ?? { cx: 100, cy: 158, rx: 46, ry: 32, clip: [0, 0, 200, 220] as [number, number, number, number] };
   const g = (
-    <g transform={`translate(${b.cx} ${b.cy}) scale(${b.rx / 46} ${b.ry / 32}) translate(-100 -158)`}>
-      <Garment id={id} />
+    <g
+      transform={
+        pet.profile
+          ? `translate(${b.cx} ${b.cy}) rotate(-90) scale(${b.rx / 46} ${b.ry / 32}) translate(-100 -158)`
+          : `translate(${b.cx} ${b.cy}) scale(${b.rx / 46} ${b.ry / 32}) translate(-100 -158)`
+      }
+    >
+      <Garment id={id} uid={uid} />
     </g>
   );
   if (!clip) return g;
-  const cid = `clip-${pet.id}-${id}`;
-  const mid = `mask-${pet.id}`;
   return (
     <g>
       <defs>
-        <clipPath id={cid}>
+        <clipPath id={`clip-${uid}`}>
           <rect x={b.clip[0]} y={b.clip[1]} width={b.clip[2]} height={b.clip[3]} />
         </clipPath>
       </defs>
-      <g clipPath={`url(#${cid})`} mask={pet.img ? `url(#${mid})` : undefined}>
-        <g filter="url(#pet-ink)">{g}</g>
+      <g clipPath={`url(#clip-${uid})`} mask={pet.img ? `url(#mask-${uid})` : undefined}>
+        <g filter={`url(#ink-${uid})`}>{g}</g>
       </g>
     </g>
   );
@@ -554,10 +569,10 @@ function Clothing({ id, pet, clip = true }: { id: string; pet: PetDef; clip?: bo
 const SLOT_ORDER: Slot[] = ['body', 'neck', 'face', 'head', 'hold'];
 
 /** 讓服裝和寵物圖同一種畫風：粉彩、咖啡色手繪外框、略帶筆觸。 */
-export function PetInkDefs() {
+function InkDefs({ uid }: { uid: string }) {
   return (
     <defs>
-      <filter id="pet-ink" x="-20%" y="-20%" width="140%" height="140%" colorInterpolationFilters="sRGB">
+      <filter id={`ink-${uid}`} x="-20%" y="-20%" width="140%" height="140%" colorInterpolationFilters="sRGB">
         <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n" />
         <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="wob" />
         <feColorMatrix in="wob" type="matrix" values="0.66 0.12 0.12 0 0.11  0.1 0.68 0.12 0 0.11  0.1 0.12 0.66 0 0.11  0 0 0 1 0" result="soft" />
@@ -574,6 +589,78 @@ export function PetInkDefs() {
   );
 }
 
+const BAND_NECK = new Set(['scarf', 'pearls']);
+const ARM_COLOR: Record<string, string> = { glasses: '#5b3a29', sunglasses: '#1f2430', heartglasses: '#e8336d' };
+
+/** 配件跟著每隻寵物的角度：頭上、臉上依頭的傾斜轉動；側面的小魚另外處理。 */
+function WornOutfit({ id, def, uid }: { id: string; def: PetDef; uid: string }) {
+  const slot = OUTFITS.find((o) => o.id === id)?.slot;
+  const t = def.tilt ?? 0;
+  const ex = def.ex ?? 100;
+  const nx = def.nx ?? 100;
+  if (def.profile) {
+    if (id === 'headphones') {
+      // 側面：只看到一邊的耳罩在眼睛後方，頭帶繞過頭頂往另一側
+      return (
+        <g>
+          <path d={`M${ex + 22} ${def.eye - 10} Q${ex + 14} ${def.eye - 64} ${ex + 64} ${def.eye - 58}`} fill="none" stroke="#38404f" strokeWidth="8" strokeLinecap="round" />
+          <rect x={ex + 12} y={def.eye - 20} width="22" height="32" rx="10" fill="#ff6b6b" />
+        </g>
+      );
+    }
+    if (slot === 'head') {
+      return (
+        <g transform={`rotate(${t} ${def.hx ?? 100} ${def.top})`}>
+          <Outfit id={id} pet={def} />
+        </g>
+      );
+    }
+    if (slot === 'face') {
+      // 側面只看得到靠近的一邊：只留左邊鏡片對準眼睛，再補一支往後的鏡腳
+      const fw = def.fw ?? def.w;
+      const shifted = { ...def, ex: ex + 22 * fw };
+      const arm = ARM_COLOR[id];
+      return (
+        <g transform={`rotate(-8 ${ex} ${def.eye})`}>
+          <defs>
+            <clipPath id={`lens-${uid}`}>
+              <rect x={-60} y={def.eye - 60} width={ex + 22 * fw + 60} height={120} />
+            </clipPath>
+          </defs>
+          <g clipPath={`url(#lens-${uid})`}>
+            <Outfit id={id} pet={shifted} />
+          </g>
+          {arm && <path d={`M${ex + 15 * fw} ${def.eye - 3} L${ex + 44} ${def.eye - 6}`} stroke={arm} strokeWidth="3.5" strokeLinecap="round" fill="none" />}
+        </g>
+      );
+    }
+    if (slot === 'neck') {
+      // 脖子配件變成繞過鰓邊的直環，墜子順著水流往尾巴飄
+      return (
+        <g transform={`rotate(-78 ${nx} ${def.neck})`}>
+          <Outfit id={id} pet={BAND_NECK.has(id) ? def : { ...def, nw: (def.nw ?? def.w) * 0.9 }} />
+        </g>
+      );
+    }
+    return <Outfit id={id} pet={def} />;
+  }
+  if (slot === 'head' || slot === 'face') {
+    return (
+      <g transform={`rotate(${t} ${ex} ${def.eye})`}>
+        <Outfit id={id} pet={def} />
+      </g>
+    );
+  }
+  if (slot === 'neck') {
+    return (
+      <g transform={`rotate(${t * 0.6} ${nx} ${def.neck})`}>
+        <Outfit id={id} pet={def} />
+      </g>
+    );
+  }
+  return <Outfit id={id} pet={def} />;
+}
+
 /** 畫一隻寵物，可穿戴服裝。size 為像素寬高。 */
 export function PetArt({
   pet,
@@ -588,13 +675,12 @@ export function PetArt({
   bounce?: boolean;
   label?: string;
 }) {
+  const uid = useSvgId();
   const def = PETS.find((p) => p.id === pet) ?? PETS[0];
   const [ix, iy, iw, ih] = def.img ?? [10, 10, 180, 180];
   const href = PET_IMG(def.id);
   const outfitIds = SLOT_ORDER.map((s) => equipped?.[s]).filter((x): x is string => !!x);
   const front = def.front ?? [];
-  const fid = `front-${def.id}`;
-  const mid = `mask-${def.id}`;
   const img = <image href={href} x={ix} y={iy} width={iw} height={ih} preserveAspectRatio="none" />;
   return (
     <svg
@@ -605,30 +691,30 @@ export function PetArt({
       role="img"
       aria-label={label ?? def.name}
     >
-      <PetInkDefs />
+      <InkDefs uid={uid} />
       <ellipse cx="100" cy={def.id === 'fish' ? 192 : 194} rx="58" ry="7" fill="rgba(120,90,60,0.13)" />
       {img}
       {equipped?.body && (
         <>
           <defs>
-            <mask id={mid} style={{ maskType: 'alpha' }} maskUnits="userSpaceOnUse" x="0" y="-40" width="200" height="240">
+            <mask id={`mask-${uid}`} style={{ maskType: 'alpha' }} maskUnits="userSpaceOnUse" x="0" y="-40" width="200" height="240">
               {img}
             </mask>
-            <clipPath id={fid}>
+            <clipPath id={`front-${uid}`}>
               {front.map(([cx, cy, rx, ry], i) => (
                 <ellipse key={i} cx={cx} cy={cy} rx={rx} ry={ry} />
               ))}
             </clipPath>
           </defs>
-          <Clothing id={equipped.body} pet={def} />
-          {front.length > 0 && <g clipPath={`url(#${fid})`}>{img}</g>}
+          <Clothing id={equipped.body} pet={def} uid={uid} />
+          {front.length > 0 && <g clipPath={`url(#front-${uid})`}>{img}</g>}
         </>
       )}
-      <g filter="url(#pet-ink)">
+      <g filter={`url(#ink-${uid})`}>
         {outfitIds
           .filter((id) => OUTFITS.find((o) => o.id === id)?.slot !== 'body')
           .map((id) => (
-            <Outfit key={id} id={id} pet={def} />
+            <WornOutfit key={id} id={id} def={def} uid={uid} />
           ))}
       </g>
     </svg>
@@ -668,12 +754,13 @@ const THUMB_VIEW: Record<string, string> = {
 };
 
 export function OutfitThumb({ id, size = 64 }: { id: string; size?: number }) {
+  const uid = useSvgId();
   if (OUTFITS.find((o) => o.id === id)?.slot === 'body') {
     return (
       <svg viewBox="44 116 112 90" width={size} height={size} aria-hidden="true">
-        <PetInkDefs />
-        <g filter="url(#pet-ink)">
-          <Clothing id={id} pet={{ id: 'thumb', name: '', top: 0, eye: 0, neck: 0, w: 1 }} clip={false} />
+        <InkDefs uid={uid} />
+        <g filter={`url(#ink-${uid})`}>
+          <Clothing id={id} uid={uid} pet={{ id: 'thumb', name: '', top: 0, eye: 0, neck: 0, w: 1 }} clip={false} />
         </g>
       </svg>
     );
@@ -685,8 +772,8 @@ export function OutfitThumb({ id, size = 64 }: { id: string; size?: number }) {
     id in neckShift ? { ...raw, neck: neckShift[id] } : id === 'headphones' ? shift : id === 'sakura' ? { ...raw, top: -10 } : id === 'starstickers' ? { ...raw, eye: -14 } : { ...raw, hold: [0, 0] };
   return (
     <svg viewBox={THUMB_VIEW[id] ?? '0 -60 200 200'} width={size} height={size} aria-hidden="true">
-      <PetInkDefs />
-      <g filter="url(#pet-ink)">
+      <InkDefs uid={uid} />
+      <g filter={`url(#ink-${uid})`}>
         <Outfit id={id} pet={fake} />
       </g>
     </svg>

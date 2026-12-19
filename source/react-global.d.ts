@@ -22,6 +22,7 @@ declare const React: {
   useCallback<T extends (...args: any[]) => any>(fn: T, deps: readonly unknown[]): T;
   useRef<T>(init: T): React.MutableRefObject<T>;
   memo<T>(c: T): T;
+  useId?: () => string;
 };
 declare const ReactDOM: {
   createRoot(el: Element): { render(node: any): void };
