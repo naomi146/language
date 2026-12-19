@@ -105,7 +105,6 @@ const SHOP_PANES = {
     face: '眼鏡與臉部裝飾',
     neck: '圍巾、領結與項鍊',
     hold: '手上道具',
-    body: '衣服與外套',
     bg: '寵物頁背景',
 };
 const MOBILE_TABS = ['words', 'grammar', 'quiz', 'pets'];
@@ -1881,7 +1880,6 @@ export default function App() {
                     ['head', '頭上'],
                     ['face', '臉上'],
                     ['neck', '脖子'],
-                    ['body', '衣服'],
                     ['hold', '手上道具'],
                     ['bg', '背景'],
                 ].map(([id, label]) => (React.createElement("button", { key: id, type: "button", role: "tab", "aria-selected": shopTab === id, className: shopTab === id ? 'shop-tab on' : 'shop-tab', onClick: () => {
@@ -1891,7 +1889,7 @@ export default function App() {
                     label,
                     React.createElement("span", { className: "chip-n" }, tabCount(id)))))),
                 shopTab === 'all' ? (React.createElement("div", { className: "shop-panes" },
-                    ['body', 'head', 'face', 'neck', 'hold'].map((slot) => (React.createElement("section", { key: slot, className: "shop-pane" },
+                    ['head', 'face', 'neck', 'hold'].map((slot) => (React.createElement("section", { key: slot, className: "shop-pane" },
                         React.createElement("h4", null,
                             SHOP_PANES[slot],
                             React.createElement("span", { className: "chip-n" }, tabCount(slot))),

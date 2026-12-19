@@ -134,14 +134,21 @@ export function backfillActivity(progress, results) {
 // ---------- 寵物（新功能：完成學習單元累積點數，兌換服裝） ----------
 const LS_PETS = 'la-pets';
 export const EMPTY_PETS = { active: 'bear', spent: 0, owned: {}, equipped: {}, bgOwned: [], bg: 'default', updatedAt: '' };
+/** 已下架的衣服（2026-12-19 拿掉衣服兌換）：讀資料時移除，並退回兌換點數。 */
+const RETIRED_ITEMS = new Set(['tshirt', 'stripes', 'hoodie', 'coat', 'puffer', 'raincoat', 'overalls', 'yukata', 'sailor', 'xmas', 'dress', 'labcoat']);
+const RETIRED_REFUND = 60;
 export function normalizePets(v) {
     if (!isRecord(v))
         return { ...EMPTY_PETS };
     const owned = {};
+    let refund = 0;
     if (isRecord(v.owned)) {
         for (const [k, arr] of Object.entries(v.owned)) {
-            if (Array.isArray(arr))
-                owned[k] = arr.filter((x) => typeof x === 'string');
+            if (!Array.isArray(arr))
+                continue;
+            const ids = arr.filter((x) => typeof x === 'string');
+            refund += ids.filter((x) => RETIRED_ITEMS.has(x)).length * RETIRED_REFUND;
+            owned[k] = ids.filter((x) => !RETIRED_ITEMS.has(x));
         }
     }
     const equipped = {};
@@ -151,13 +158,14 @@ export function normalizePets(v) {
                 continue;
             equipped[k] = {};
             for (const [slot, id] of Object.entries(slots))
-                if (typeof id === 'string')
+                if (typeof id === 'string' && slot !== 'body' && !RETIRED_ITEMS.has(id))
                     equipped[k][slot] = id;
         }
     }
+    const spent0 = typeof v.spent === 'number' && v.spent >= 0 ? Math.floor(v.spent) : 0;
     return {
         active: typeof v.active === 'string' && v.active ? v.active : 'bear',
-        spent: typeof v.spent === 'number' && v.spent >= 0 ? Math.floor(v.spent) : 0,
+        spent: Math.max(0, spent0 - refund),
         owned,
         equipped,
         bgOwned: Array.isArray(v.bgOwned) ? v.bgOwned.filter((x) => typeof x === 'string') : [],

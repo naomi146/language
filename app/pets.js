@@ -24,7 +24,7 @@ export const OUTFITS = [
     { id: 'headphones', name: '聽力耳機', slot: 'head' },
     { id: 'glasses', name: '圓框眼鏡', slot: 'face' },
     { id: 'sunglasses', name: '酷酷墨鏡', slot: 'face' },
-    { id: 'scarf', name: '紅色圍巾', slot: 'neck' },
+    { id: 'scarf', name: '暖暖圍巾', slot: 'neck' },
     { id: 'bowtie', name: '紳士領結', slot: 'neck' },
     { id: 'bell', name: '金色鈴鐺', slot: 'neck' },
     { id: 'santa', name: '聖誕帽', slot: 'head' },
@@ -42,22 +42,238 @@ export const OUTFITS = [
     { id: 'wand', name: '星星魔杖', slot: 'hold' },
     { id: 'bouquet', name: '小花束', slot: 'hold' },
     { id: 'flag', name: '加油小旗', slot: 'hold' },
-    { id: 'tshirt', name: '星星 T 恤', slot: 'body' },
-    { id: 'stripes', name: '條紋毛衣', slot: 'body' },
-    { id: 'hoodie', name: '連帽衫', slot: 'body' },
-    { id: 'coat', name: '駝色大衣', slot: 'body' },
-    { id: 'puffer', name: '羽絨外套', slot: 'body' },
-    { id: 'raincoat', name: '黃色雨衣', slot: 'body' },
-    { id: 'overalls', name: '吊帶褲', slot: 'body' },
-    { id: 'yukata', name: '浴衣', slot: 'body' },
-    { id: 'sailor', name: '水手服', slot: 'body' },
-    { id: 'xmas', name: '聖誕毛衣', slot: 'body' },
-    { id: 'dress', name: '花邊洋裝', slot: 'body' },
-    { id: 'labcoat', name: '博士白袍', slot: 'body' },
+    { id: 'beret', name: '畫家貝雷帽', slot: 'head' },
+    { id: 'tophat', name: '迷你紳士帽', slot: 'head' },
+    { id: 'halo', name: '天使光環', slot: 'head' },
+    { id: 'sprout', name: '頭頂小芽', slot: 'head' },
+    { id: 'strawberry', name: '草莓帽', slot: 'head' },
+    { id: 'earmuffs', name: '毛毛耳罩', slot: 'head' },
+    { id: 'knitscarf', name: '條紋毛線圍巾', slot: 'neck' },
+    { id: 'plaidscarf', name: '格紋圍巾', slot: 'neck' },
+    { id: 'bandana', name: '點點領巾', slot: 'neck' },
+    { id: 'furcollar', name: '毛毛圍脖', slot: 'neck' },
+    { id: 'silkscarf', name: '櫻花絲巾', slot: 'neck' },
 ];
 export const SLOT_LABEL = { head: '頭上', face: '臉上', neck: '脖子', hold: '手上', body: '身上' };
+// ---------- 貼紙畫風的頭飾與圍巾 ----------
+// 以頭頂為 y=0（圍巾以脖子為 y=0）、頭寬約 112 為基準，粉彩填色加咖啡色手繪外框。
+const OL = '#9c7559';
+const ln = { stroke: OL, strokeWidth: 2.6, strokeLinejoin: 'round', strokeLinecap: 'round' };
+export const STICKER_ITEMS = new Set([
+    'bow', 'strawhat', 'gradcap', 'crown', 'wizard', 'flowers', 'beanie', 'headphones', 'santa', 'chef', 'party', 'sakura',
+    'beret', 'tophat', 'halo', 'sprout', 'strawberry', 'earmuffs',
+    'scarf', 'knitscarf', 'plaidscarf', 'bandana', 'furcollar', 'silkscarf',
+]);
+function petal5(cx, cy, r, fill, center = '#f8d77e') {
+    return (React.createElement("g", null,
+        [0, 72, 144, 216, 288].map((a) => (React.createElement("ellipse", { key: a, cx: cx, cy: cy - r * 0.62, rx: r * 0.42, ry: r * 0.6, fill: fill, ...ln, strokeWidth: 1.8, transform: `rotate(${a} ${cx} ${cy})` }))),
+        React.createElement("circle", { cx: cx, cy: cy, r: r * 0.3, fill: center, ...ln, strokeWidth: 1.6 })));
+}
+/** 圍巾的共同形狀：繞脖子的一圈加垂下來的一段。 */
+function ScarfShape({ fill, tail, pattern }) {
+    const band = 'M56 -4 Q100 14 144 -4 Q149 6 146 14 Q100 34 54 14 Q51 6 56 -4 Z';
+    const end = 'M114 14 Q126 30 124 50 L108 52 Q108 34 100 20 Z';
+    return (React.createElement("g", null,
+        React.createElement("path", { d: end, fill: tail, ...ln }),
+        React.createElement("path", { d: "M110 52 v6 M115 52 v6 M120 51 v6", stroke: OL, strokeWidth: "2", strokeLinecap: "round" }),
+        React.createElement("path", { d: band, fill: fill, ...ln }),
+        pattern));
+}
+function StickerItem({ id, pet }) {
+    const slot = OUTFITS.find((o) => o.id === id)?.slot;
+    const sx = slot === 'neck' ? pet.nw ?? pet.w : pet.w;
+    const x0 = slot === 'neck' ? pet.nx ?? 100 : pet.hx ?? 100;
+    const at = (y) => `translate(${x0} ${y}) scale(${sx}) translate(-100 0)`;
+    const t = pet.top;
+    const n = pet.neck;
+    const e = pet.eye;
+    switch (id) {
+        case 'bow':
+            return (React.createElement("g", { transform: at(t) },
+                React.createElement("g", { transform: "translate(30 6) rotate(16 100 0)" },
+                    React.createElement("path", { d: "M100 0 Q80 -18 70 -8 Q64 2 72 12 Q84 16 100 0 Z", fill: "#f7b6c6", ...ln }),
+                    React.createElement("path", { d: "M100 0 Q120 -18 130 -8 Q136 2 128 12 Q116 16 100 0 Z", fill: "#f7b6c6", ...ln }),
+                    React.createElement("path", { d: "M96 4 L90 20 M104 4 L110 20", ...ln, stroke: "#e58aa3", strokeWidth: 4 }),
+                    React.createElement("circle", { cx: "100", cy: "1", r: "6", fill: "#f293ad", ...ln }),
+                    React.createElement("path", { d: "M76 -4 q4 -3 8 0", stroke: "#fff", strokeWidth: "2", fill: "none", strokeLinecap: "round", opacity: "0.8" }))));
+        case 'strawhat':
+            return (React.createElement("g", { transform: at(t) },
+                React.createElement("ellipse", { cx: "100", cy: "10", rx: "66", ry: "14", fill: "#f2dba6", ...ln }),
+                React.createElement("path", { d: "M66 10 Q66 -30 100 -32 Q134 -30 134 10 Q100 18 66 10 Z", fill: "#f6e4b4", ...ln }),
+                React.createElement("path", { d: "M67 0 Q100 9 133 0 L134 8 Q100 17 66 8 Z", fill: "#f0a3a3", ...ln, strokeWidth: 2 }),
+                React.createElement("path", { d: "M80 -16 q20 4 40 0 M74 -6 q26 5 52 0", stroke: "#d8bd84", strokeWidth: "1.8", fill: "none", strokeLinecap: "round" })));
+        case 'gradcap':
+            return (React.createElement("g", { transform: at(t) },
+                React.createElement("path", { d: "M72 -4 h56 v14 q-28 9 -56 0 Z", fill: "#6f7396", ...ln }),
+                React.createElement("path", { d: "M100 -28 L158 -10 L100 8 L42 -10 Z", fill: "#8589ad", ...ln }),
+                React.createElement("path", { d: "M100 -10 L146 -2 L146 20", fill: "none", stroke: "#f3cf78", strokeWidth: "3.4", strokeLinecap: "round" }),
+                React.createElement("circle", { cx: "100", cy: "-10", r: "4", fill: "#f3cf78", ...ln, strokeWidth: 1.6 }),
+                React.createElement("path", { d: "M141 20 h10 l-2 12 h-6 Z", fill: "#f3cf78", ...ln, strokeWidth: 1.8 })));
+        case 'crown':
+            return (React.createElement("g", { transform: at(t) },
+                React.createElement("path", { d: "M66 10 L62 -22 L80 -6 L100 -30 L120 -6 L138 -22 L134 10 Q100 16 66 10 Z", fill: "#f7da86", ...ln }),
+                React.createElement("path", { d: "M66 4 Q100 10 134 4", stroke: OL, strokeWidth: "2", fill: "none" }),
+                React.createElement("circle", { cx: "100", cy: "-4", r: "4.5", fill: "#f4a3b5", ...ln, strokeWidth: 1.6 }),
+                React.createElement("circle", { cx: "80", cy: "0", r: "3.5", fill: "#a9d4f2", ...ln, strokeWidth: 1.6 }),
+                React.createElement("circle", { cx: "120", cy: "0", r: "3.5", fill: "#a9d4f2", ...ln, strokeWidth: 1.6 }),
+                React.createElement("circle", { cx: "62", cy: "-24", r: "3", fill: "#fff4cf", ...ln, strokeWidth: 1.4 }),
+                React.createElement("circle", { cx: "100", cy: "-32", r: "3", fill: "#fff4cf", ...ln, strokeWidth: 1.4 }),
+                React.createElement("circle", { cx: "138", cy: "-24", r: "3", fill: "#fff4cf", ...ln, strokeWidth: 1.4 })));
+        case 'wizard':
+            return (React.createElement("g", { transform: at(t) },
+                React.createElement("path", { d: "M64 6 Q92 -16 108 -66 Q114 -66 116 -60 Q118 -24 138 6 Z", fill: "#b5a6e0", ...ln }),
+                React.createElement("ellipse", { cx: "100", cy: "8", rx: "52", ry: "11", fill: "#a493d6", ...ln }),
+                React.createElement("path", { d: "M96 -22 l3 6 6 1 -4.5 4 1 6 -5.5 -3 -5.5 3 1 -6 -4.5 -4 6 -1z", fill: "#f8dc8a", ...ln, strokeWidth: 1.4 }),
+                React.createElement("circle", { cx: "116", cy: "-40", r: "2.6", fill: "#f8dc8a" }),
+                React.createElement("circle", { cx: "84", cy: "-6", r: "2.2", fill: "#f8dc8a" })));
+        case 'flowers':
+            return (React.createElement("g", { transform: at(t + 4) },
+                React.createElement("path", { d: "M52 6 Q100 -14 148 6", stroke: "#9ccf93", strokeWidth: "5", fill: "none", strokeLinecap: "round" }),
+                React.createElement("path", { d: "M52 6 Q100 -14 148 6", stroke: OL, strokeWidth: "1.4", fill: "none", strokeLinecap: "round", opacity: "0.6" }),
+                [
+                    [58, 2, '#f7b6c6'],
+                    [78, -6, '#fbe3a1'],
+                    [100, -9, '#c9b8ee'],
+                    [122, -6, '#f7b6c6'],
+                    [142, 2, '#fbe3a1'],
+                ].map(([x, y, c]) => (React.createElement("g", { key: String(x) }, petal5(x, y, 10, c))))));
+        case 'beanie':
+            return (React.createElement("g", { transform: at(t) },
+                React.createElement("path", { d: "M62 8 Q60 -40 100 -40 Q140 -40 138 8 Z", fill: "#a9dccd", ...ln }),
+                React.createElement("rect", { x: "58", y: "-2", width: "84", height: "16", rx: "8", fill: "#8fcfbc", ...ln }),
+                React.createElement("path", { d: "M70 0 v12 M82 0 v12 M94 0 v12 M106 0 v12 M118 0 v12 M130 0 v12", stroke: "#6fb7a2", strokeWidth: "2", strokeLinecap: "round" }),
+                React.createElement("circle", { cx: "100", cy: "-44", r: "10", fill: "#fff6ea", ...ln })));
+        case 'headphones':
+            return (React.createElement("g", { transform: at(e - 4) },
+                React.createElement("path", { d: "M46 6 Q46 -64 100 -64 Q154 -64 154 6", fill: "none", stroke: OL, strokeWidth: "12", strokeLinecap: "round" }),
+                React.createElement("path", { d: "M46 6 Q46 -64 100 -64 Q154 -64 154 6", fill: "none", stroke: "#9aa3c4", strokeWidth: "7", strokeLinecap: "round" }),
+                React.createElement("rect", { x: "32", y: "-10", width: "24", height: "34", rx: "11", fill: "#f6b0b0", ...ln }),
+                React.createElement("rect", { x: "144", y: "-10", width: "24", height: "34", rx: "11", fill: "#f6b0b0", ...ln }),
+                React.createElement("path", { d: "M38 -2 v14 M162 -2 v14", stroke: "#fff", strokeWidth: "2.4", strokeLinecap: "round", opacity: "0.7" })));
+        case 'earmuffs':
+            return (React.createElement("g", { transform: at(e - 6) },
+                React.createElement("path", { d: "M44 4 Q46 -62 100 -62 Q154 -62 156 4", fill: "none", stroke: OL, strokeWidth: "9", strokeLinecap: "round" }),
+                React.createElement("path", { d: "M44 4 Q46 -62 100 -62 Q154 -62 156 4", fill: "none", stroke: "#f3c6d6", strokeWidth: "5", strokeLinecap: "round" }),
+                [42, 158].map((cx) => (React.createElement("g", { key: cx },
+                    [0, 45, 90, 135, 180, 225, 270, 315].map((a) => (React.createElement("circle", { key: a, cx: cx + 12 * Math.cos((a * Math.PI) / 180), cy: 6 + 12 * Math.sin((a * Math.PI) / 180), r: "7", fill: "#fdeef3", ...ln, strokeWidth: 1.8 }))),
+                    React.createElement("circle", { cx: cx, cy: "6", r: "11", fill: "#fdeef3" }),
+                    React.createElement("circle", { cx: cx, cy: "6", r: "5", fill: "#f6c7d6" }))))));
+        case 'santa':
+            return (React.createElement("g", { transform: at(t) },
+                React.createElement("path", { d: "M62 6 Q66 -40 110 -44 Q140 -42 152 -14 L140 -8 Q130 -26 116 -24 Q132 -6 138 6 Z", fill: "#f09a9a", ...ln }),
+                React.createElement("rect", { x: "56", y: "-4", width: "88", height: "17", rx: "8.5", fill: "#fffaf2", ...ln }),
+                React.createElement("circle", { cx: "152", cy: "-12", r: "9", fill: "#fffaf2", ...ln })));
+        case 'chef':
+            return (React.createElement("g", { transform: at(t) },
+                React.createElement("rect", { x: "72", y: "-12", width: "56", height: "22", rx: "4", fill: "#fffdf8", ...ln }),
+                React.createElement("circle", { cx: "80", cy: "-24", r: "16", fill: "#fffdf8", ...ln }),
+                React.createElement("circle", { cx: "120", cy: "-24", r: "16", fill: "#fffdf8", ...ln }),
+                React.createElement("circle", { cx: "100", cy: "-34", r: "20", fill: "#fffdf8", ...ln }),
+                React.createElement("path", { d: "M70 -14 Q100 -6 130 -14", fill: "#fffdf8", stroke: "none" }),
+                React.createElement("path", { d: "M88 -8 v14 M100 -8 v14 M112 -8 v14", stroke: "#e2d6c6", strokeWidth: "2", strokeLinecap: "round" })));
+        case 'party':
+            return (React.createElement("g", { transform: at(t) },
+                React.createElement("path", { d: "M76 8 L100 -56 L124 8 Q100 14 76 8 Z", fill: "#a8d8f0", ...ln }),
+                React.createElement("path", { d: "M86 -18 L114 -10 M80 -2 L120 6 M93 -36 L108 -30", stroke: "#f5b2c4", strokeWidth: "4", strokeLinecap: "round" }),
+                React.createElement("circle", { cx: "100", cy: "-58", r: "7", fill: "#f8d77e", ...ln })));
+        case 'sakura':
+            return (React.createElement("g", { transform: at(t) },
+                React.createElement("g", { transform: "translate(32 -2)" },
+                    petal5(100, 0, 12, '#f9c5d3'),
+                    petal5(86, 10, 8, '#fbd9e3'))));
+        case 'beret':
+            return (React.createElement("g", { transform: at(t) },
+                React.createElement("path", { d: "M60 6 Q52 -26 100 -30 Q152 -30 150 -8 Q148 8 120 10 L82 10 Q62 10 60 6 Z", fill: "#ec9f9b", ...ln }),
+                React.createElement("path", { d: "M66 2 Q100 12 138 4", stroke: OL, strokeWidth: "2", fill: "none", strokeLinecap: "round" }),
+                React.createElement("path", { d: "M104 -30 q2 -8 7 -9", stroke: OL, strokeWidth: "3", fill: "none", strokeLinecap: "round" })));
+        case 'tophat':
+            return (React.createElement("g", { transform: at(t) },
+                React.createElement("ellipse", { cx: "100", cy: "8", rx: "42", ry: "9", fill: "#7c778f", ...ln }),
+                React.createElement("path", { d: "M76 6 L78 -38 Q100 -44 122 -38 L124 6 Q100 12 76 6 Z", fill: "#8c87a1", ...ln }),
+                React.createElement("path", { d: "M77 -6 Q100 0 123 -6 L123 2 Q100 8 77 2 Z", fill: "#efa9bf", ...ln, strokeWidth: 1.8 }),
+                React.createElement("path", { d: "M84 -34 v20", stroke: "#fff", strokeWidth: "2.4", strokeLinecap: "round", opacity: "0.5" })));
+        case 'halo':
+            return (React.createElement("g", { transform: at(t) },
+                React.createElement("ellipse", { cx: "100", cy: "-20", rx: "36", ry: "9", fill: "none", stroke: OL, strokeWidth: "9" }),
+                React.createElement("ellipse", { cx: "100", cy: "-20", rx: "36", ry: "9", fill: "none", stroke: "#f9e19a", strokeWidth: "5" }),
+                React.createElement("path", { d: "M146 -34 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z", fill: "#f9e19a", ...ln, strokeWidth: 1.2 })));
+        case 'sprout':
+            return (React.createElement("g", { transform: at(t) },
+                React.createElement("path", { d: "M100 6 Q97 -8 100 -20", stroke: OL, strokeWidth: "7", fill: "none", strokeLinecap: "round" }),
+                React.createElement("path", { d: "M100 6 Q97 -8 100 -20", stroke: "#9fd39a", strokeWidth: "3.5", fill: "none", strokeLinecap: "round" }),
+                React.createElement("path", { d: "M100 -18 Q84 -34 74 -24 Q86 -12 100 -18 Z", fill: "#b2e0a8", ...ln }),
+                React.createElement("path", { d: "M100 -18 Q116 -36 128 -26 Q116 -12 100 -18 Z", fill: "#b2e0a8", ...ln })));
+        case 'strawberry':
+            return (React.createElement("g", { transform: at(t) },
+                React.createElement("path", { d: "M62 10 Q60 -38 100 -42 Q140 -38 138 10 Q100 18 62 10 Z", fill: "#f4a3ab", ...ln }),
+                [
+                    [80, -18], [100, -26], [120, -18], [88, -2], [112, -2], [72, 2], [128, 2], [100, -10],
+                ].map(([x, y]) => (React.createElement("ellipse", { key: `${x}${y}`, cx: x, cy: y, rx: "2", ry: "3", fill: "#fbe7a6" }))),
+                React.createElement("path", { d: "M100 -40 L88 -50 L96 -40 L84 -40 L96 -36 L100 -30 L104 -36 L116 -40 L104 -40 L112 -50 Z", fill: "#a8d99c", ...ln, strokeWidth: 2 }),
+                React.createElement("path", { d: "M100 -44 v-8", stroke: OL, strokeWidth: "3", strokeLinecap: "round" })));
+        case 'scarf':
+            return (React.createElement("g", { transform: at(n - 8) },
+                React.createElement(ScarfShape, { fill: "#f2a7a1", tail: "#ec9790", pattern: React.createElement("path", { d: "M70 6 v10 M86 10 v10 M102 12 v10 M118 10 v10 M134 6 v10", stroke: "#fff", strokeWidth: "2.6", strokeLinecap: "round", opacity: "0.6" }) })));
+        case 'knitscarf':
+            return (React.createElement("g", { transform: at(n - 8) },
+                React.createElement(ScarfShape, { fill: "#a9dccd", tail: "#a9dccd", pattern: React.createElement("g", { stroke: "#fff6e6", strokeWidth: "5", strokeLinecap: "round" },
+                        React.createElement("path", { d: "M70 2 v14 M90 7 v14 M110 7 v14 M130 2 v14" }),
+                        React.createElement("path", { d: "M110 30 l12 -2 M112 42 l12 -2" })) })));
+        case 'plaidscarf':
+            return (React.createElement("g", { transform: at(n - 8) },
+                React.createElement(ScarfShape, { fill: "#efc28e", tail: "#efc28e", pattern: React.createElement("g", { strokeLinecap: "round" },
+                        React.createElement("path", { d: "M74 2 v16 M100 8 v18 M126 2 v16", stroke: "#d99a62", strokeWidth: "3" }),
+                        React.createElement("path", { d: "M60 6 Q100 22 140 6", stroke: "#d99a62", strokeWidth: "3", fill: "none" }),
+                        React.createElement("path", { d: "M86 4 v16 M112 4 v16", stroke: "#fbe6c8", strokeWidth: "1.6" }),
+                        React.createElement("path", { d: "M112 28 l10 0 M110 40 l14 0", stroke: "#d99a62", strokeWidth: "2.6" })) })));
+        case 'bandana':
+            return (React.createElement("g", { transform: at(n - 6) },
+                React.createElement("path", { d: "M58 -2 Q100 12 142 -2 L104 40 Q100 44 96 40 Z", fill: "#9fc2ee", ...ln }),
+                [
+                    [80, 8], [100, 12], [120, 8], [92, 22], [110, 22], [100, 32],
+                ].map(([x, y]) => (React.createElement("circle", { key: `${x}${y}`, cx: x, cy: y, r: "2.6", fill: "#fff" }))),
+                React.createElement("circle", { cx: "58", cy: "-1", r: "5", fill: "#8fb4e6", ...ln, strokeWidth: 2 })));
+        case 'furcollar':
+            return (React.createElement("g", { transform: at(n - 6) },
+                Array.from({ length: 9 }, (_, i) => {
+                    const x = 56 + i * 11;
+                    const y = 4 + Math.sin((i / 8) * Math.PI) * 10;
+                    return React.createElement("circle", { key: i, cx: x, cy: y, r: "9", fill: "#fff7ee", ...ln, strokeWidth: 2 });
+                }),
+                Array.from({ length: 8 }, (_, i) => {
+                    const x = 61.5 + i * 11;
+                    const y = 8 + Math.sin(((i + 0.5) / 8) * Math.PI) * 10;
+                    return React.createElement("circle", { key: `b${i}`, cx: x, cy: y, r: "6", fill: "#fff7ee" });
+                })));
+        case 'silkscarf':
+            return (React.createElement("g", { transform: at(n - 6) },
+                React.createElement("path", { d: "M60 -2 Q100 12 140 -2 L140 8 Q100 22 60 8 Z", fill: "#fbd3df", ...ln }),
+                React.createElement("path", { d: "M100 12 L90 34 L98 32 L100 14 L102 32 L110 34 Z", fill: "#f7bccd", ...ln, strokeWidth: 2 }),
+                React.createElement("circle", { cx: "100", cy: "12", r: "5", fill: "#f4a8be", ...ln, strokeWidth: 1.8 }),
+                [[74, 4], [124, 4], [88, 8], [112, 8]].map(([x, y]) => (React.createElement("circle", { key: `${x}`, cx: x, cy: y, r: "1.8", fill: "#fff" })))));
+        default:
+            return null;
+    }
+}
+/** 縮圖用：依道具類型擺到畫框中間。 */
+export const STICKER_THUMB_VIEW = {
+    beret: '46 -48 108 108',
+    tophat: '52 -60 96 96',
+    halo: '56 -50 88 88',
+    sprout: '64 -50 72 72',
+    strawberry: '50 -64 100 100',
+    earmuffs: '20 -90 160 160',
+    scarf: '46 -24 108 108',
+    knitscarf: '46 -24 108 108',
+    plaidscarf: '46 -24 108 108',
+    bandana: '50 -26 100 100',
+    furcollar: '40 -34 120 120',
+    silkscarf: '50 -26 100 100',
+};
 // ---------- 服裝 ----------
 function Outfit({ id, pet }) {
+    if (STICKER_ITEMS.has(id))
+        return React.createElement(StickerItem, { id: id, pet: pet });
     const t = pet.top;
     const e = pet.eye;
     const n = pet.neck;
@@ -386,7 +602,16 @@ function InkDefs({ uid }) {
             React.createElement("feDisplacementMap", { in: "line", in2: "n", scale: "2.6", xChannelSelector: "G", yChannelSelector: "R", result: "line2" }),
             React.createElement("feMerge", null,
                 React.createElement("feMergeNode", { in: "line2" }),
-                React.createElement("feMergeNode", { in: "soft" })))));
+                React.createElement("feMergeNode", { in: "soft" }))),
+        React.createElement("filter", { id: `grain-${uid}`, x: "-15%", y: "-15%", width: "130%", height: "130%", colorInterpolationFilters: "sRGB" },
+            React.createElement("feTurbulence", { type: "fractalNoise", baseFrequency: "0.8", numOctaves: "2", seed: "7", result: "n" }),
+            React.createElement("feDisplacementMap", { in: "SourceGraphic", in2: "n", scale: "1.8", xChannelSelector: "R", yChannelSelector: "G", result: "wob" }),
+            React.createElement("feTurbulence", { type: "fractalNoise", baseFrequency: "2.2", numOctaves: "1", seed: "11", result: "paper" }),
+            React.createElement("feColorMatrix", { in: "paper", type: "matrix", values: "0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 -0.35", result: "speck" }),
+            React.createElement("feComposite", { in: "speck", in2: "wob", operator: "in", result: "speckIn" }),
+            React.createElement("feMerge", null,
+                React.createElement("feMergeNode", { in: "wob" }),
+                React.createElement("feMergeNode", { in: "speckIn" })))));
 }
 const BAND_NECK = new Set(['scarf', 'pearls']);
 const ARM_COLOR = { glasses: '#5b3a29', sunglasses: '#1f2430', heartglasses: '#e8336d' };
@@ -397,11 +622,19 @@ function WornOutfit({ id, def, uid }) {
     const ex = def.ex ?? 100;
     const nx = def.nx ?? 100;
     if (def.profile) {
+        if (id === 'earmuffs') {
+            return (React.createElement("g", null,
+                React.createElement("path", { d: `M${ex + 22} ${def.eye - 10} Q${ex + 14} ${def.eye - 62} ${ex + 64} ${def.eye - 56}`, fill: "none", stroke: OL, strokeWidth: "8", strokeLinecap: "round" }),
+                React.createElement("path", { d: `M${ex + 22} ${def.eye - 10} Q${ex + 14} ${def.eye - 62} ${ex + 64} ${def.eye - 56}`, fill: "none", stroke: "#f3c6d6", strokeWidth: "4.5", strokeLinecap: "round" }),
+                React.createElement("circle", { cx: ex + 23, cy: def.eye - 4, r: "13", fill: "#fdeef3", stroke: OL, strokeWidth: "2.4" }),
+                React.createElement("circle", { cx: ex + 23, cy: def.eye - 4, r: "5", fill: "#f6c7d6" })));
+        }
         if (id === 'headphones') {
             // 側面：只看到一邊的耳罩在眼睛後方，頭帶繞過頭頂往另一側
             return (React.createElement("g", null,
-                React.createElement("path", { d: `M${ex + 22} ${def.eye - 10} Q${ex + 14} ${def.eye - 64} ${ex + 64} ${def.eye - 58}`, fill: "none", stroke: "#38404f", strokeWidth: "8", strokeLinecap: "round" }),
-                React.createElement("rect", { x: ex + 12, y: def.eye - 20, width: "22", height: "32", rx: "10", fill: "#ff6b6b" })));
+                React.createElement("path", { d: `M${ex + 22} ${def.eye - 10} Q${ex + 14} ${def.eye - 64} ${ex + 64} ${def.eye - 58}`, fill: "none", stroke: OL, strokeWidth: "11", strokeLinecap: "round" }),
+                React.createElement("path", { d: `M${ex + 22} ${def.eye - 10} Q${ex + 14} ${def.eye - 64} ${ex + 64} ${def.eye - 58}`, fill: "none", stroke: "#9aa3c4", strokeWidth: "6.5", strokeLinecap: "round" }),
+                React.createElement("rect", { x: ex + 12, y: def.eye - 20, width: "22", height: "32", rx: "10", fill: "#f6b0b0", stroke: OL, strokeWidth: "2.6" })));
         }
         if (slot === 'head') {
             return (React.createElement("g", { transform: `rotate(${t} ${def.hx ?? 100} ${def.top})` },
@@ -456,9 +689,10 @@ export function PetArt({ pet, equipped, size = 160, bounce = false, label, }) {
                 React.createElement("clipPath", { id: `front-${uid}` }, front.map(([cx, cy, rx, ry], i) => (React.createElement("ellipse", { key: i, cx: cx, cy: cy, rx: rx, ry: ry }))))),
             React.createElement(Clothing, { id: equipped.body, pet: def, uid: uid }),
             front.length > 0 && React.createElement("g", { clipPath: `url(#front-${uid})` }, img))),
-        React.createElement("g", { filter: `url(#ink-${uid})` }, outfitIds
+        outfitIds
             .filter((id) => OUTFITS.find((o) => o.id === id)?.slot !== 'body')
-            .map((id) => (React.createElement(WornOutfit, { key: id, id: id, def: def, uid: uid }))))));
+            .map((id) => (React.createElement("g", { key: id, filter: `url(#${STICKER_ITEMS.has(id) ? 'grain' : 'ink'}-${uid})` },
+            React.createElement(WornOutfit, { id: id, def: def, uid: uid }))))));
 }
 /** 單獨畫一件服裝（商店縮圖用），各自取景放大。 */
 const THUMB_VIEW = {
@@ -501,11 +735,11 @@ export function OutfitThumb({ id, size = 64 }) {
     }
     const raw = { id: 'x', name: '', top: 0, eye: 0, neck: 0, w: 1 };
     const shift = { ...raw, neck: 8, eye: 4 };
-    const neckShift = { scarf: 8, bell: 8, bowtie: 4, pearls: 8, medal: 10, tie: 6 };
-    const fake = id in neckShift ? { ...raw, neck: neckShift[id] } : id === 'headphones' ? shift : id === 'sakura' ? { ...raw, top: -10 } : id === 'starstickers' ? { ...raw, eye: -14 } : { ...raw, hold: [0, 0] };
-    return (React.createElement("svg", { viewBox: THUMB_VIEW[id] ?? '0 -60 200 200', width: size, height: size, "aria-hidden": "true" },
+    const neckShift = { scarf: 8, bell: 8, bowtie: 4, pearls: 8, medal: 10, tie: 6, knitscarf: 8, plaidscarf: 8, bandana: 6, furcollar: 6, silkscarf: 6 };
+    const fake = id in neckShift ? { ...raw, neck: neckShift[id] } : id === 'headphones' || id === 'earmuffs' ? shift : id === 'sakura' ? { ...raw, top: -10 } : id === 'starstickers' ? { ...raw, eye: -14 } : { ...raw, hold: [0, 0] };
+    return (React.createElement("svg", { viewBox: THUMB_VIEW[id] ?? STICKER_THUMB_VIEW[id] ?? '0 -60 200 200', width: size, height: size, "aria-hidden": "true" },
         React.createElement(InkDefs, { uid: uid }),
-        React.createElement("g", { filter: `url(#ink-${uid})` },
+        React.createElement("g", { filter: `url(#${STICKER_ITEMS.has(id) ? 'grain' : 'ink'}-${uid})` },
             React.createElement(Outfit, { id: id, pet: fake }))));
 }
 // ---------- 寵物頁背景（可兌換） ----------

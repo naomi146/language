@@ -137,7 +137,6 @@ const SHOP_PANES: Record<string, string> = {
   face: '眼鏡與臉部裝飾',
   neck: '圍巾、領結與項鍊',
   hold: '手上道具',
-  body: '衣服與外套',
   bg: '寵物頁背景',
 };
 
@@ -2615,7 +2614,6 @@ export default function App() {
               ['head', '頭上'],
               ['face', '臉上'],
               ['neck', '脖子'],
-              ['body', '衣服'],
               ['hold', '手上道具'],
               ['bg', '背景'],
             ].map(([id, label]) => (
@@ -2637,7 +2635,7 @@ export default function App() {
           </div>
           {shopTab === 'all' ? (
             <div className="shop-panes">
-              {(['body', 'head', 'face', 'neck', 'hold'] as Slot[]).map((slot) => (
+              {(['head', 'face', 'neck', 'hold'] as Slot[]).map((slot) => (
                 <section key={slot} className="shop-pane">
                   <h4>
                     {SHOP_PANES[slot]}
