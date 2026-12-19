@@ -15,6 +15,7 @@ import { speak, speakLines, stopSpeaking } from './speech.js';
 import { ChapterJump, ChipRow, Icon, LETTERS, PageJump, Pagination, Practice, Segmented } from './ui.js';
 import { BACKGROUNDS, OUTFIT_COST, OUTFITS, OutfitThumb, PETS, PetArt, PetBackground, canWear } from './pets.js';
 import { SecIcon } from './icons.js';
+import { TRACKS, applySoundPref, loadSoundPref, saveSoundPref } from './sound.js';
 const { useCallback, useEffect, useMemo, useRef, useState } = React;
 // ---------- 資料載入（分語分區 lazy fetch + 快取 + 下載進度） ----------
 const dataCache = new Map();
@@ -205,6 +206,11 @@ export default function App() {
         };
     });
     const [themeOpen, setThemeOpen] = useState(false);
+    const [sound, setSound] = useState(loadSoundPref);
+    useEffect(() => {
+        saveSoundPref(sound);
+        applySoundPref(sound);
+    }, [sound]);
     const toastId = useRef(0);
     const mainRef = useRef(null);
     const toast = useCallback((text, pet = false) => {
@@ -325,13 +331,23 @@ export default function App() {
         return () => clearTimeout(t);
     }, [ensureLoaded]);
     useEffect(() => setQuizLevel('all'), [lang]);
-    // 切語言/學習區：重置篩選、分頁、展開、測驗、小說位置，停止朗讀
+    // 每個語言＋學習區記住自己的篩選、頁碼、小說位置：切到別的分頁再回來時接著看
+    const viewNow = useRef({ filters, page, bookIdx, chapterIdx });
+    viewNow.current = { filters, page, bookIdx, chapterIdx };
+    const viewMem = useRef({});
+    const viewKey = useRef(`${lang}-${section}`);
+    // 切語言/學習區：換成該區上次的篩選與頁碼，收起展開、測驗，停止朗讀
     useEffect(() => {
-        setFilters(EMPTY_FILTERS);
-        setPage(1);
+        const key = `${lang}-${section}`;
+        if (viewKey.current !== key)
+            viewMem.current[viewKey.current] = viewNow.current;
+        viewKey.current = key;
+        const saved = viewMem.current[key];
+        setFilters(saved?.filters ?? EMPTY_FILTERS);
+        setPage(saved?.page ?? 1);
         setExpandedKey(null);
-        setBookIdx(0);
-        setChapterIdx(0);
+        setBookIdx(saved?.bookIdx ?? 0);
+        setChapterIdx(saved?.chapterIdx ?? 0);
         setQuiz(null);
         setFiltersOpen(false);
         setPlayingKey(null);
@@ -1854,7 +1870,10 @@ export default function App() {
                         React.createElement("strong", null,
                             "\u76EE\u524D\u7684\u5BF5\u7269\uFF1A",
                             activePet.name),
-                        React.createElement("span", { className: "muted small" }, "\u5171 9 \u96BB\u53EF\u4EE5\u9078\uFF0C\u6BCF\u96BB\u6709\u81EA\u5DF1\u7684\u8863\u6AC3")),
+                        React.createElement("span", { className: "muted small" },
+                            "\u5171 ",
+                            PETS.length,
+                            " \u96BB\u53EF\u4EE5\u9078\uFF0C\u6BCF\u96BB\u6709\u81EA\u5DF1\u7684\u8863\u6AC3")),
                     React.createElement("span", { className: "picker-toggle" },
                         petPickOpen ? '收起' : '更換寵物',
                         React.createElement("span", { className: petPickOpen ? 'chev-ico open' : 'chev-ico' },
@@ -1971,6 +1990,34 @@ export default function App() {
                     { value: 'light', label: '淺色' },
                     { value: 'dark', label: '深色' },
                 ] }))));
+    const soundPanel = () => {
+        const pct = (v) => Math.round(v * 100);
+        const toggle = (on, label, flip) => (React.createElement("button", { type: "button", className: on ? 'switch on' : 'switch', role: "switch", "aria-checked": on, "aria-label": label, onClick: flip },
+            React.createElement("span", { className: "switch-knob", "aria-hidden": "true" }),
+            React.createElement("span", { className: "switch-text" }, on ? '開' : '關')));
+        return (React.createElement("div", { className: "theme-panel" },
+            React.createElement("div", { className: "tp-group" },
+                React.createElement("div", { className: "tp-row" },
+                    React.createElement("h4", null, "\u9EDE\u64CA\u97F3\u6548"),
+                    toggle(sound.sfx, '點擊音效開關', () => setSound((s) => ({ ...s, sfx: !s.sfx })))),
+                React.createElement("label", { className: "vol" },
+                    React.createElement("span", { className: "muted small" }, "\u97F3\u91CF"),
+                    React.createElement("input", { type: "range", min: 0, max: 100, step: 5, value: pct(sound.sfxVol), disabled: !sound.sfx, "aria-label": "\u9EDE\u64CA\u97F3\u6548\u97F3\u91CF", onChange: (e) => setSound((s) => ({ ...s, sfxVol: Number(e.target.value) / 100 })) }),
+                    React.createElement("span", { className: "vol-n" }, pct(sound.sfxVol)))),
+            React.createElement("div", { className: "tp-group" },
+                React.createElement("div", { className: "tp-row" },
+                    React.createElement("h4", null, "\u80CC\u666F\u97F3\u6A02"),
+                    toggle(sound.bgm, '背景音樂開關', () => setSound((s) => ({ ...s, bgm: !s.bgm })))),
+                React.createElement("label", { className: "vol" },
+                    React.createElement("span", { className: "muted small" }, "\u97F3\u91CF"),
+                    React.createElement("input", { type: "range", min: 0, max: 100, step: 5, value: pct(sound.bgmVol), disabled: !sound.bgm, "aria-label": "\u80CC\u666F\u97F3\u6A02\u97F3\u91CF", onChange: (e) => setSound((s) => ({ ...s, bgmVol: Number(e.target.value) / 100 })) }),
+                    React.createElement("span", { className: "vol-n" }, pct(sound.bgmVol))),
+                React.createElement("div", { className: "tracks" }, TRACKS.map((t, i) => (React.createElement("button", { key: t.name, type: "button", className: sound.track === i ? 'swatch track on' : 'swatch track', "aria-pressed": sound.track === i, onClick: () => setSound((s) => ({ ...s, track: i, bgm: true })) },
+                    React.createElement(Icon, { name: "music", size: 16 }),
+                    React.createElement("span", null,
+                        t.name,
+                        React.createElement("small", { className: "muted" }, t.desc)))))))));
+    };
     const navButton = (s, compact = false) => {
         const badge = s === 'review' ? reviewCount : s === 'bookmarks' ? bookmarkTotal : s === 'pets' && points >= OUTFIT_COST ? -1 : 0;
         return (React.createElement("button", { key: s, type: "button", className: section === s ? 'nav-item on' : 'nav-item', "aria-current": section === s ? 'page' : undefined, onClick: () => selectSection(s), title: SEC[s].label },
@@ -2033,12 +2080,16 @@ export default function App() {
                             React.createElement("span", null, "\u5F85\u8907\u7FD2"),
                             reviewCount > 0 && React.createElement("span", { className: "badge-n" }, reviewCount)),
                         React.createElement("div", { className: "theme-wrap" },
-                            React.createElement("button", { type: "button", className: themeOpen ? 'btn on' : 'btn', "aria-expanded": themeOpen, onClick: () => setThemeOpen((o) => !o), "aria-label": "\u5916\u89C0\u8207\u4E3B\u984C\u984F\u8272" },
-                                React.createElement(Icon, { name: "palette" }),
-                                React.createElement("span", { className: "hide-sm" }, "\u5916\u89C0")),
+                            React.createElement("button", { type: "button", className: themeOpen ? 'btn on' : 'btn', "aria-expanded": themeOpen, onClick: () => setThemeOpen((o) => !o), "aria-label": "\u8A2D\u5B9A\uFF1A\u5916\u89C0\u8207\u8072\u97F3" },
+                                React.createElement(Icon, { name: "gear" }),
+                                React.createElement("span", { className: "hide-sm" }, "\u8A2D\u5B9A")),
                             themeOpen && (React.createElement(React.Fragment, null,
                                 React.createElement("div", { className: "pop-backdrop", onClick: () => setThemeOpen(false) }),
-                                React.createElement("div", { className: "theme-pop", role: "dialog", "aria-label": "\u5916\u89C0\u8207\u4E3B\u984C\u984F\u8272" }, themePanel())))),
+                                React.createElement("div", { className: "theme-pop", role: "dialog", "aria-label": "\u8A2D\u5B9A\uFF1A\u5916\u89C0\u8207\u8072\u97F3" },
+                                    React.createElement("p", { className: "pop-title" }, "\u5916\u89C0"),
+                                    themePanel(),
+                                    React.createElement("p", { className: "pop-title" }, "\u8072\u97F3"),
+                                    soundPanel())))),
                         React.createElement("claude-share", null))),
                 React.createElement("div", { className: "top-title" },
                     React.createElement("h1", null,
@@ -2084,6 +2135,9 @@ export default function App() {
                 React.createElement("div", { className: "sheet-group" },
                     React.createElement("p", { className: "nav-title" }, "\u5916\u89C0"),
                     React.createElement("div", { className: "sheet-theme" }, themePanel())),
+                React.createElement("div", { className: "sheet-group" },
+                    React.createElement("p", { className: "nav-title" }, "\u8072\u97F3"),
+                    React.createElement("div", { className: "sheet-theme" }, soundPanel())),
                 React.createElement("div", { className: "sheet-foot" },
                     petWidget,
                     React.createElement("p", { className: `sync-chip s-${sync.state}` },

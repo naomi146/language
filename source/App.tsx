@@ -35,6 +35,8 @@ import { ChapterJump, ChipRow, Icon, LETTERS, PageJump, Pagination, Practice, Se
 import { BACKGROUNDS, OUTFIT_COST, OUTFITS, OutfitThumb, PETS, PetArt, PetBackground, SLOT_LABEL, canWear } from './pets.js';
 import type { Slot } from './pets.js';
 import { SecIcon } from './icons.js';
+import { TRACKS, applySoundPref, loadSoundPref, saveSoundPref } from './sound.js';
+import type { SoundPref } from './sound.js';
 
 const { useCallback, useEffect, useMemo, useRef, useState } = React;
 
@@ -274,6 +276,11 @@ export default function App() {
     };
   });
   const [themeOpen, setThemeOpen] = useState(false);
+  const [sound, setSound] = useState<SoundPref>(loadSoundPref);
+  useEffect(() => {
+    saveSoundPref(sound);
+    applySoundPref(sound);
+  }, [sound]);
   const toastId = useRef(0);
   const mainRef = useRef<HTMLElement | null>(null);
 
@@ -393,13 +400,23 @@ export default function App() {
 
   useEffect(() => setQuizLevel('all'), [lang]);
 
-  // 切語言/學習區：重置篩選、分頁、展開、測驗、小說位置，停止朗讀
+  // 每個語言＋學習區記住自己的篩選、頁碼、小說位置：切到別的分頁再回來時接著看
+  const viewNow = useRef({ filters, page, bookIdx, chapterIdx });
+  viewNow.current = { filters, page, bookIdx, chapterIdx };
+  const viewMem = useRef<Record<string, { filters: Filters; page: number; bookIdx: number; chapterIdx: number }>>({});
+  const viewKey = useRef(`${lang}-${section}`);
+
+  // 切語言/學習區：換成該區上次的篩選與頁碼，收起展開、測驗，停止朗讀
   useEffect(() => {
-    setFilters(EMPTY_FILTERS);
-    setPage(1);
+    const key = `${lang}-${section}`;
+    if (viewKey.current !== key) viewMem.current[viewKey.current] = viewNow.current;
+    viewKey.current = key;
+    const saved = viewMem.current[key];
+    setFilters(saved?.filters ?? EMPTY_FILTERS);
+    setPage(saved?.page ?? 1);
     setExpandedKey(null);
-    setBookIdx(0);
-    setChapterIdx(0);
+    setBookIdx(saved?.bookIdx ?? 0);
+    setChapterIdx(saved?.chapterIdx ?? 0);
     setQuiz(null);
     setFiltersOpen(false);
     setPlayingKey(null);
@@ -2570,7 +2587,7 @@ export default function App() {
             <PetArt pet={activePet.id} equipped={activeEquip} size={46} />
             <span className="picker-text">
               <strong>目前的寵物：{activePet.name}</strong>
-              <span className="muted small">共 9 隻可以選，每隻有自己的衣櫃</span>
+              <span className="muted small">共 {PETS.length} 隻可以選，每隻有自己的衣櫃</span>
             </span>
             <span className="picker-toggle">
               {petPickOpen ? '收起' : '更換寵物'}
@@ -2766,6 +2783,77 @@ export default function App() {
     </div>
   );
 
+  const soundPanel = () => {
+    const pct = (v: number) => Math.round(v * 100);
+    const toggle = (on: boolean, label: string, flip: () => void) => (
+      <button type="button" className={on ? 'switch on' : 'switch'} role="switch" aria-checked={on} aria-label={label} onClick={flip}>
+        <span className="switch-knob" aria-hidden="true" />
+        <span className="switch-text">{on ? '開' : '關'}</span>
+      </button>
+    );
+    return (
+      <div className="theme-panel">
+        <div className="tp-group">
+          <div className="tp-row">
+            <h4>點擊音效</h4>
+            {toggle(sound.sfx, '點擊音效開關', () => setSound((s) => ({ ...s, sfx: !s.sfx })))}
+          </div>
+          <label className="vol">
+            <span className="muted small">音量</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={pct(sound.sfxVol)}
+              disabled={!sound.sfx}
+              aria-label="點擊音效音量"
+              onChange={(e: React.ChangeEvent) => setSound((s) => ({ ...s, sfxVol: Number(e.target.value) / 100 }))}
+            />
+            <span className="vol-n">{pct(sound.sfxVol)}</span>
+          </label>
+        </div>
+        <div className="tp-group">
+          <div className="tp-row">
+            <h4>背景音樂</h4>
+            {toggle(sound.bgm, '背景音樂開關', () => setSound((s) => ({ ...s, bgm: !s.bgm })))}
+          </div>
+          <label className="vol">
+            <span className="muted small">音量</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={pct(sound.bgmVol)}
+              disabled={!sound.bgm}
+              aria-label="背景音樂音量"
+              onChange={(e: React.ChangeEvent) => setSound((s) => ({ ...s, bgmVol: Number(e.target.value) / 100 }))}
+            />
+            <span className="vol-n">{pct(sound.bgmVol)}</span>
+          </label>
+          <div className="tracks">
+            {TRACKS.map((t, i) => (
+              <button
+                key={t.name}
+                type="button"
+                className={sound.track === i ? 'swatch track on' : 'swatch track'}
+                aria-pressed={sound.track === i}
+                onClick={() => setSound((s) => ({ ...s, track: i, bgm: true }))}
+              >
+                <Icon name="music" size={16} />
+                <span>
+                  {t.name}
+                  <small className="muted">{t.desc}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   const navButton = (s: Section, compact = false) => {
     const badge = s === 'review' ? reviewCount : s === 'bookmarks' ? bookmarkTotal : s === 'pets' && points >= OUTFIT_COST ? -1 : 0;
     return (
@@ -2875,16 +2963,19 @@ export default function App() {
                 className={themeOpen ? 'btn on' : 'btn'}
                 aria-expanded={themeOpen}
                 onClick={() => setThemeOpen((o) => !o)}
-                aria-label="外觀與主題顏色"
+                aria-label="設定：外觀與聲音"
               >
-                <Icon name="palette" />
-                <span className="hide-sm">外觀</span>
+                <Icon name="gear" />
+                <span className="hide-sm">設定</span>
               </button>
               {themeOpen && (
                 <>
                   <div className="pop-backdrop" onClick={() => setThemeOpen(false)} />
-                  <div className="theme-pop" role="dialog" aria-label="外觀與主題顏色">
+                  <div className="theme-pop" role="dialog" aria-label="設定：外觀與聲音">
+                    <p className="pop-title">外觀</p>
                     {themePanel()}
+                    <p className="pop-title">聲音</p>
+                    {soundPanel()}
                   </div>
                 </>
               )}
@@ -2957,6 +3048,10 @@ export default function App() {
             <div className="sheet-group">
               <p className="nav-title">外觀</p>
               <div className="sheet-theme">{themePanel()}</div>
+            </div>
+            <div className="sheet-group">
+              <p className="nav-title">聲音</p>
+              <div className="sheet-theme">{soundPanel()}</div>
             </div>
             <div className="sheet-foot">
               {petWidget}

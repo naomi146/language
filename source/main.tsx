@@ -1,4 +1,7 @@
 import App from './App.js';
+import { installSound } from './sound.js';
+
+installSound();
 
 const root = document.getElementById('root');
 if (root) {
