@@ -3,15 +3,15 @@
 // 每套服裝 60 點。服裝分三個部位：頭上（head）、臉上（face）、脖子（neck），各穿一件。
 export const OUTFIT_COST = 60;
 export const PETS = [
-    { id: 'bear', name: '熊熊', top: 44.2, eye: 105.2, neck: 147, w: 1.14, fw: 1.24, nw: 1.15, hx: 110.2, ex: 110.2, nx: 116, tilt: -13.7, hold: [150, 150], img: [17.8, 24.0, 164.4, 170.0], body: { cx: 108, cy: 168, rx: 58, ry: 26, clip: [0, 138, 200, 80] }, front: [[98, 95, 80, 54], [48, 172, 22, 20], [160, 174, 20, 19]] },
-    { id: 'rabbit', name: '兔子', top: 59, eye: 105.3, neck: 141.8, w: 1.0, fw: 1.28, nw: 1.0, hx: 87.1, ex: 87.1, nx: 83.4, tilt: 9.7, hold: [140, 150], img: [14.5, -2.0, 171.0, 196.0], body: { cx: 92, cy: 166, rx: 52, ry: 26, clip: [0, 136, 200, 80] }, front: [[84, 98, 68, 46], [56, 174, 17, 16], [114, 174, 21, 18]] },
-    { id: 'cat', name: '貓咪', top: 44.2, eye: 97.7, neck: 133.6, w: 1.02, fw: 1.19, nw: 1.0, hx: 88.8, ex: 88.8, nx: 87.3, tilt: 4, hold: [140, 152], img: [7.0, 26.3, 186.0, 167.7], body: { cx: 92, cy: 164, rx: 54, ry: 30, clip: [0, 128, 200, 80] }, front: [[90, 88, 70, 48], [64, 180, 14, 14], [102, 180, 14, 14]] },
-    { id: 'dog', name: '狗狗', top: 48.6, eye: 105.1, neck: 135.9, w: 1.05, fw: 1.1, nw: 1.0, hx: 89.2, ex: 89.2, nx: 86.8, tilt: 7.3, hold: [142, 154], img: [7.0, 44.0, 186.0, 150.0], body: { cx: 96, cy: 166, rx: 56, ry: 28, clip: [0, 130, 200, 80] }, front: [[88, 90, 84, 48], [58, 180, 17, 16], [120, 178, 19, 17]] },
-    { id: 'fish', name: '小魚', top: 70, eye: 116.1, neck: 114, w: 0.8, fw: 0.95, nw: 1.0, hx: 60, ex: 48.1, nx: 98, tilt: -20, profile: true, hold: [102, 136], img: [7.0, 55.1, 186.0, 114.9], body: { cx: 128, cy: 113, rx: 52, ry: 34, clip: [97, 40, 66, 150] }, front: [[50, 112, 44, 54], [96, 124, 22, 17]] },
-    { id: 'otter', name: '海獺', top: 40, eye: 89, neck: 127.6, w: 0.97, fw: 1.19, nw: 1.05, hx: 82.2, ex: 82.2, nx: 79.1, tilt: 7.7, hold: [124, 150], img: [7.0, 34.9, 186.0, 159.1], body: { cx: 88, cy: 164, rx: 62, ry: 30, clip: [0, 124, 200, 80] }, front: [[88, 84, 68, 48], [84, 146, 24, 20], [40, 176, 18, 16], [108, 178, 22, 16]] },
-    { id: 'seal', name: '海豹', top: 88.4, eye: 135.9, neck: 157.4, w: 0.85, fw: 1.03, nw: 0.95, hx: 72.3, ex: 72.3, nx: 69.5, tilt: 12.3, hold: [126, 168], img: [7.0, 84.5, 186.0, 109.5], body: { cx: 132, cy: 142, rx: 34, ry: 38, clip: [104, 90, 70, 100] }, front: [[70, 136, 58, 48]] },
-    { id: 'dino', name: '小恐龍', top: 20, eye: 74.6, neck: 115.6, w: 0.95, fw: 1.03, nw: 0.95, hx: 62.4, ex: 62.4, nx: 62.4, tilt: 0, hold: [120, 140], img: [8.5, -6.0, 183.1, 200.0], body: { cx: 102, cy: 160, rx: 62, ry: 32, clip: [0, 114, 200, 90] }, front: [[72, 68, 62, 50], [52, 180, 20, 16], [112, 180, 24, 16]] },
-    { id: 'owl', name: '貓頭鷹', top: 8.8, eye: 72.8, neck: 113.1, w: 1.2, fw: 1.26, nw: 1.1, hx: 94.5, ex: 94.5, nx: 89.8, tilt: 11, hold: [160, 150], img: [8.1, -2.0, 183.9, 196.0], body: { cx: 104, cy: 152, rx: 64, ry: 38, clip: [0, 110, 200, 90] }, front: [[98, 70, 72, 52], [36, 148, 18, 40], [170, 152, 20, 40], [64, 192, 14, 8], [112, 192, 14, 8]] },
+    { id: 'bear', name: '熊熊', top: 44.2, eye: 105.2, neck: 147, w: 1.14, fw: 1.24, nw: 1.15, hx: 110.2, ex: 110.2, nx: 116, tilt: -13.7, hold: [150, 150], img: [17.8, 24.0, 164.4, 170.0], garment: { x: 114, y: 140, angle: -6, w: 124, h: 54 }, jaw: [116, 146, -13.7], front: [[98, 95, 80, 54], [48, 172, 22, 20], [160, 174, 20, 19]] },
+    { id: 'rabbit', name: '兔子', top: 59, eye: 105.3, neck: 141.8, w: 1.0, fw: 1.28, nw: 1.0, hx: 87.1, ex: 87.1, nx: 83.4, tilt: 9.7, hold: [140, 150], img: [14.5, -2.0, 171.0, 196.0], garment: { x: 86, y: 136, angle: 4, w: 106, h: 56 }, jaw: [84, 142, 9.7], front: [[84, 98, 68, 46], [56, 174, 17, 16], [114, 174, 21, 18]] },
+    { id: 'cat', name: '貓咪', top: 44.2, eye: 97.7, neck: 133.6, w: 1.02, fw: 1.19, nw: 1.0, hx: 88.8, ex: 88.8, nx: 87.3, tilt: 4, hold: [140, 152], img: [7.0, 26.3, 186.0, 167.7], garment: { x: 90, y: 128, angle: 2, w: 122, h: 64 }, jaw: [87, 134, 4], front: [[90, 88, 70, 48], [64, 180, 14, 14], [102, 180, 14, 14]] },
+    { id: 'dog', name: '狗狗', top: 48.6, eye: 105.1, neck: 135.9, w: 1.05, fw: 1.1, nw: 1.0, hx: 89.2, ex: 89.2, nx: 86.8, tilt: 7.3, hold: [142, 154], img: [7.0, 44.0, 186.0, 150.0], garment: { x: 90, y: 130, angle: 3, w: 128, h: 62 }, jaw: [87, 136, 7.3], front: [[88, 90, 84, 48], [58, 180, 17, 16], [120, 178, 19, 17]] },
+    { id: 'fish', name: '小魚', top: 70, eye: 116.1, neck: 114, w: 0.8, fw: 0.95, nw: 1.0, hx: 60, ex: 48.1, nx: 98, tilt: -20, profile: true, hold: [102, 136], img: [7.0, 55.1, 186.0, 114.9], garment: { x: 97, y: 113, angle: -90, w: 104, h: 66 }, jaw: [97, 110, -82], front: [[50, 112, 44, 54], [96, 124, 22, 17]] },
+    { id: 'otter', name: '海獺', top: 40, eye: 89, neck: 127.6, w: 0.97, fw: 1.19, nw: 1.05, hx: 82.2, ex: 82.2, nx: 79.1, tilt: 7.7, hold: [124, 150], img: [7.0, 34.9, 186.0, 159.1], garment: { x: 84, y: 122, angle: 3, w: 138, h: 70 }, jaw: [79, 128, 7.7], front: [[88, 84, 68, 48], [84, 146, 24, 20], [40, 176, 18, 16], [108, 178, 22, 16]] },
+    { id: 'seal', name: '海豹', top: 88.4, eye: 135.9, neck: 157.4, w: 0.85, fw: 1.03, nw: 0.95, hx: 72.3, ex: 72.3, nx: 69.5, tilt: 12.3, hold: [126, 168], img: [7.0, 84.5, 186.0, 109.5], garment: { x: 108, y: 142, angle: -84, w: 100, h: 70 }, jaw: [112, 140, -78], front: [] },
+    { id: 'dino', name: '小恐龍', top: 20, eye: 74.6, neck: 115.6, w: 0.95, fw: 1.03, nw: 0.95, hx: 62.4, ex: 62.4, nx: 62.4, tilt: 0, hold: [120, 140], img: [8.5, -6.0, 183.1, 200.0], garment: { x: 74, y: 110, angle: -14, w: 132, h: 82 }, jaw: [64, 116, 0], front: [[72, 68, 62, 50], [52, 180, 20, 16], [112, 180, 24, 16]] },
+    { id: 'owl', name: '貓頭鷹', top: 8.8, eye: 72.8, neck: 113.1, w: 1.2, fw: 1.26, nw: 1.1, hx: 94.5, ex: 94.5, nx: 89.8, tilt: 11, hold: [160, 150], img: [8.1, -2.0, 183.9, 196.0], garment: { x: 94, y: 106, angle: -4, w: 172, h: 84 }, jaw: [90, 113, 11], front: [[98, 70, 72, 44], [36, 148, 18, 40], [170, 152, 20, 40], [64, 192, 14, 8], [112, 192, 14, 8]] },
 ];
 export const OUTFITS = [
     { id: 'bow', name: '粉紅蝴蝶結', slot: 'head' },
@@ -320,10 +320,11 @@ function GarmentArt({ id }) {
                 [76, 100, 124].map((x) => (React.createElement("path", { key: x, d: `M${x} 155 v14 M${x - 7} 162 h14 M${x - 5} 157 l10 10 M${x + 5} 157 l-10 10`, stroke: "#fff", strokeWidth: "2.2", strokeLinecap: "round" })))));
         case 'dress':
             return (React.createElement("g", null,
-                React.createElement("path", { d: "M60 146 Q100 136 140 146 L156 192 Q100 202 44 192 Z", fill: "#ffa8c5" }),
+                React.createElement("path", { d: "M64 130 Q100 122 136 130 L140 150 L158 192 Q100 202 42 192 L60 150 Z", fill: "#ffa8c5" }),
+                React.createElement("path", { d: "M84 128 Q100 140 116 128", fill: "none", stroke: "#fff", strokeWidth: "3.5", strokeLinecap: "round" }),
                 React.createElement("path", { d: "M44 192 q7 8 14 0 q7 8 14 0 q7 8 14 0 q7 8 14 0 q7 8 14 0 q7 8 14 0 q7 8 14 0 q7 8 14 0", fill: "none", stroke: "#fff", strokeWidth: "4" }),
-                React.createElement("rect", { x: "62", y: "158", width: "76", height: "8", rx: "4", fill: "#f06595" }),
-                React.createElement("circle", { cx: "100", cy: "162", r: "6", fill: "#fff0f6" })));
+                React.createElement("rect", { x: "60", y: "150", width: "80", height: "8", rx: "4", fill: "#f06595" }),
+                React.createElement("circle", { cx: "100", cy: "154", r: "6", fill: "#fff0f6" })));
         case 'labcoat':
             return (React.createElement("g", null,
                 React.createElement("path", { d: BODY_E, fill: "#ffffff", stroke: "#dee2e6", strokeWidth: "2" }),
@@ -343,17 +344,31 @@ function useSvgId() {
     return id.replace(/[^a-zA-Z0-9_-]/g, '');
 }
 function Clothing({ id, pet, uid, clip = true }) {
-    const b = pet.body ?? { cx: 100, cy: 158, rx: 46, ry: 32, clip: [0, 0, 200, 220] };
-    const g = (React.createElement("g", { transform: pet.profile
-            ? `translate(${b.cx} ${b.cy}) rotate(-90) scale(${b.rx / 46} ${b.ry / 32}) translate(-100 -158)`
-            : `translate(${b.cx} ${b.cy}) scale(${b.rx / 46} ${b.ry / 32}) translate(-100 -158)` },
+    const gm = pet.garment ?? { x: 100, y: 126, angle: 0, w: 92, h: 64 };
+    // 衣服原稿畫在中心 100,158、寬 92、高 64 的框；領口中心 (100,126) 對到每隻寵物的脖子，再依身體角度轉
+    const g = (React.createElement("g", { transform: `translate(${gm.x} ${gm.y}) rotate(${gm.angle}) scale(${gm.w / 92} ${gm.h / 64}) translate(-100 -126)` },
         React.createElement(Garment, { id: id, uid: uid })));
     if (!clip)
         return g;
+    const [jx, jy, ja] = pet.jaw ?? [100, 120, 0];
+    const r = (ja * Math.PI) / 180;
+    const dx = Math.cos(r);
+    const dy = Math.sin(r);
+    const nx = -dy;
+    const ny = dx;
+    const far = 400;
+    const pts = [
+        [jx - dx * far, jy - dy * far],
+        [jx + dx * far, jy + dy * far],
+        [jx + dx * far + nx * far, jy + dy * far + ny * far],
+        [jx - dx * far + nx * far, jy - dy * far + ny * far],
+    ]
+        .map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`)
+        .join(' ');
     return (React.createElement("g", null,
         React.createElement("defs", null,
             React.createElement("clipPath", { id: `clip-${uid}` },
-                React.createElement("rect", { x: b.clip[0], y: b.clip[1], width: b.clip[2], height: b.clip[3] }))),
+                React.createElement("polygon", { points: pts }))),
         React.createElement("g", { clipPath: `url(#clip-${uid})`, mask: pet.img ? `url(#mask-${uid})` : undefined },
             React.createElement("g", { filter: `url(#ink-${uid})` }, g))));
 }
@@ -482,7 +497,7 @@ export function OutfitThumb({ id, size = 64 }) {
         return (React.createElement("svg", { viewBox: "44 116 112 90", width: size, height: size, "aria-hidden": "true" },
             React.createElement(InkDefs, { uid: uid }),
             React.createElement("g", { filter: `url(#ink-${uid})` },
-                React.createElement(Clothing, { id: id, uid: uid, pet: { id: 'thumb', name: '', top: 0, eye: 0, neck: 0, w: 1 }, clip: false }))));
+                React.createElement(Clothing, { id: id, uid: uid, pet: { id: 'thumb', name: '', top: 0, eye: 0, neck: 0, w: 1, garment: { x: 100, y: 126, angle: 0, w: 92, h: 64 } }, clip: false }))));
     }
     const raw = { id: 'x', name: '', top: 0, eye: 0, neck: 0, w: 1 };
     const shift = { ...raw, neck: 8, eye: 4 };
