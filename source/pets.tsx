@@ -31,20 +31,24 @@ export interface PetDef {
   garment?: { x: number; y: number; angle: number; w: number; h: number };
   /** 下巴線：衣服只畫在這條線下方（x, y, 角度），跟著頭的傾斜 */
   jaw?: [number, number, number];
-  /** 衣服上面要再蓋回來的部位（頭、手腳）：橢圓 cx, cy, rx, ry */
-  front?: [number, number, number, number][];
+  /** 手、腳：畫在脖子配件前面（橢圓 cx, cy, rx, ry） */
+  limbs?: [number, number, number, number][];
+  /** 拿道具的那隻手：畫在手上道具前面，看起來像握著 */
+  grip?: [number, number, number, number];
+  /** 下巴線（預設同 jaw）：脖子配件只露出這條線以下 */
+  chin?: [number, number, number];
 }
 
 export const PETS: PetDef[] = [
-  { id: 'bear', name: '熊熊', top: 44.2, eye: 105.2, neck: 147, w: 1.14, fw: 1.24, nw: 1.15, hx: 110.2, ex: 110.2, nx: 116, tilt: -13.7, hold: [150, 150], img: [17.8, 24.0, 164.4, 170.0], garment: { x: 114, y: 140, angle: -6, w: 124, h: 54 }, jaw: [116, 146, -13.7], front: [[98,95,80,54],[48,172,22,20],[160,174,20,19]] },
-  { id: 'rabbit', name: '兔子', top: 59, eye: 105.3, neck: 141.8, w: 1.0, fw: 1.28, nw: 1.0, hx: 87.1, ex: 87.1, nx: 83.4, tilt: 9.7, hold: [140, 150], img: [14.5, -2.0, 171.0, 196.0], garment: { x: 86, y: 136, angle: 4, w: 106, h: 56 }, jaw: [84, 142, 9.7], front: [[84,98,68,46],[56,174,17,16],[114,174,21,18]] },
-  { id: 'cat', name: '貓咪', top: 44.2, eye: 97.7, neck: 133.6, w: 1.02, fw: 1.19, nw: 1.0, hx: 88.8, ex: 88.8, nx: 87.3, tilt: 4, hold: [140, 152], img: [7.0, 26.3, 186.0, 167.7], garment: { x: 90, y: 128, angle: 2, w: 122, h: 64 }, jaw: [87, 134, 4], front: [[90,88,70,48],[64,180,14,14],[102,180,14,14]] },
-  { id: 'dog', name: '狗狗', top: 48.6, eye: 105.1, neck: 135.9, w: 1.05, fw: 1.1, nw: 1.0, hx: 89.2, ex: 89.2, nx: 86.8, tilt: 7.3, hold: [142, 154], img: [7.0, 44.0, 186.0, 150.0], garment: { x: 90, y: 130, angle: 3, w: 128, h: 62 }, jaw: [87, 136, 7.3], front: [[88,90,84,48],[58,180,17,16],[120,178,19,17]] },
-  { id: 'fish', name: '小魚', top: 70, eye: 116.1, neck: 114, w: 0.8, fw: 0.95, nw: 1.0, hx: 60, ex: 48.1, nx: 98, tilt: -20, profile: true, hold: [102, 136], img: [7.0, 55.1, 186.0, 114.9], garment: { x: 97, y: 113, angle: -90, w: 104, h: 66 }, jaw: [97, 110, -82], front: [[50,112,44,54],[96,124,22,17]] },
-  { id: 'otter', name: '海獺', top: 40, eye: 89, neck: 127.6, w: 0.97, fw: 1.19, nw: 1.05, hx: 82.2, ex: 82.2, nx: 79.1, tilt: 7.7, hold: [124, 150], img: [7.0, 34.9, 186.0, 159.1], garment: { x: 84, y: 122, angle: 3, w: 138, h: 70 }, jaw: [79, 128, 7.7], front: [[88,84,68,48],[84,146,24,20],[40,176,18,16],[108,178,22,16]] },
-  { id: 'seal', name: '海豹', top: 88.4, eye: 135.9, neck: 157.4, w: 0.85, fw: 1.03, nw: 0.95, hx: 72.3, ex: 72.3, nx: 69.5, tilt: 12.3, hold: [126, 168], img: [7.0, 84.5, 186.0, 109.5], garment: { x: 108, y: 142, angle: -84, w: 100, h: 70 }, jaw: [112, 140, -78], front: [] },
-  { id: 'dino', name: '小恐龍', top: 20, eye: 74.6, neck: 115.6, w: 0.95, fw: 1.03, nw: 0.95, hx: 62.4, ex: 62.4, nx: 62.4, tilt: 0, hold: [120, 140], img: [8.5, -6.0, 183.1, 200.0], garment: { x: 74, y: 110, angle: -14, w: 132, h: 82 }, jaw: [64, 116, 0], front: [[72,68,62,50],[52,180,20,16],[112,180,24,16]] },
-  { id: 'owl', name: '貓頭鷹', top: 8.8, eye: 72.8, neck: 113.1, w: 1.2, fw: 1.26, nw: 1.1, hx: 94.5, ex: 94.5, nx: 89.8, tilt: 11, hold: [160, 150], img: [8.1, -2.0, 183.9, 196.0], garment: { x: 94, y: 106, angle: -4, w: 172, h: 84 }, jaw: [90, 113, 11], front: [[98,70,72,44],[36,148,18,40],[170,152,20,40],[64,192,14,8],[112,192,14,8]] },
+  { id: 'bear', name: '熊熊', top: 44.2, eye: 105.2, neck: 147, w: 1.14, fw: 1.24, nw: 1.15, hx: 110.2, ex: 110.2, nx: 116, tilt: -13.7, hold: [152, 150], img: [17.8, 24.0, 164.4, 170.0], garment: { x: 114, y: 140, angle: -6, w: 124, h: 54 }, jaw: [116, 146, -13.7], limbs: [[40,150,12,14],[151,150,21,13],[60,170,18,18],[160,175,18,18]], grip: [151,150,21,13] },
+  { id: 'rabbit', name: '兔子', top: 59, eye: 105.3, neck: 141.8, w: 1.0, fw: 1.28, nw: 1.0, hx: 87.1, ex: 87.1, nx: 83.4, tilt: 9.7, hold: [106, 150], img: [14.5, -2.0, 171.0, 196.0], garment: { x: 86, y: 136, angle: 4, w: 106, h: 56 }, jaw: [84, 142, 9.7], limbs: [[68,152,7,11],[104,148,10,8],[55,170,16,13],[112,175,18,15]], grip: [104,148,11,9] },
+  { id: 'cat', name: '貓咪', top: 44.2, eye: 97.7, neck: 133.6, w: 1.02, fw: 1.19, nw: 1.0, hx: 88.8, ex: 88.8, nx: 87.3, tilt: 4, hold: [94, 168], img: [7.0, 26.3, 186.0, 167.7], garment: { x: 90, y: 128, angle: 2, w: 122, h: 64 }, jaw: [87, 134, 4], limbs: [[55,180,16,10],[91,182,14,9],[140,168,22,20]], grip: [91,182,14,9] },
+  { id: 'dog', name: '狗狗', top: 48.6, eye: 105.1, neck: 135.9, w: 1.05, fw: 1.1, nw: 1.0, hx: 89.2, ex: 89.2, nx: 86.8, tilt: 7.3, hold: [96, 168], img: [7.0, 44.0, 186.0, 150.0], garment: { x: 90, y: 130, angle: 3, w: 128, h: 62 }, jaw: [87, 136, 7.3], limbs: [[60,180,16,10],[93,182,14,9],[138,172,22,18]], grip: [93,182,14,9] },
+  { id: 'fish', name: '小魚', top: 70, eye: 116.1, neck: 114, w: 0.8, fw: 0.95, nw: 1.0, hx: 60, ex: 48.1, nx: 98, tilt: -20, profile: true, hold: [102, 136], img: [7.0, 55.1, 186.0, 114.9], garment: { x: 97, y: 113, angle: -90, w: 104, h: 66 }, jaw: [97, 110, -82], limbs: [[96,124,22,17]], grip: [96,124,22,17] },
+  { id: 'otter', name: '海獺', top: 40, eye: 89, neck: 127.6, w: 0.97, fw: 1.19, nw: 1.05, hx: 82.2, ex: 82.2, nx: 79.1, tilt: 7.7, hold: [114, 140], img: [7.0, 34.9, 186.0, 159.1], garment: { x: 84, y: 122, angle: 3, w: 138, h: 70 }, jaw: [79, 128, 7.7], limbs: [[47,137,19,15],[103,142,22,13],[75,129,21,18],[36,168,17,18],[106,176,19,16]], grip: [103,142,22,13] },
+  { id: 'seal', name: '海豹', top: 88.4, eye: 135.9, neck: 157.4, w: 0.85, fw: 1.03, nw: 0.95, hx: 72.3, ex: 72.3, nx: 69.5, tilt: 12.3, hold: [128, 170], img: [7.0, 84.5, 186.0, 109.5], garment: { x: 108, y: 142, angle: -84, w: 100, h: 70 }, jaw: [112, 140, -78], limbs: [[25,166,15,12],[130,177,15,11]], grip: [130,177,15,11], chin: [70, 152, 12] },
+  { id: 'dino', name: '小恐龍', top: 20, eye: 74.6, neck: 115.6, w: 0.95, fw: 1.03, nw: 0.95, hx: 62.4, ex: 62.4, nx: 62.4, tilt: 0, hold: [108, 136], img: [8.5, -6.0, 183.1, 200.0], garment: { x: 74, y: 110, angle: -14, w: 132, h: 82 }, jaw: [64, 116, 0], limbs: [[52,136,12,12],[104,132,14,14],[40,166,14,18],[112,172,18,19]], grip: [104,132,14,14] },
+  { id: 'owl', name: '貓頭鷹', top: 8.8, eye: 72.8, neck: 113.1, w: 1.2, fw: 1.26, nw: 1.1, hx: 94.5, ex: 94.5, nx: 89.8, tilt: 11, hold: [156, 150], img: [8.1, -2.0, 183.9, 196.0], garment: { x: 94, y: 106, angle: -4, w: 172, h: 84 }, jaw: [90, 113, 11], limbs: [[30,136,20,36],[160,142,28,32],[66,181,14,7],[112,184,13,7]], grip: [160,150,18,18] },
 ];
 
 export type Slot = 'head' | 'face' | 'neck' | 'hold' | 'body';
@@ -110,6 +114,9 @@ export const STICKER_ITEMS = new Set([
   'bow', 'strawhat', 'gradcap', 'crown', 'wizard', 'flowers', 'beanie', 'headphones', 'santa', 'chef', 'party', 'sakura',
   'beret', 'tophat', 'halo', 'sprout', 'strawberry', 'earmuffs',
   'scarf', 'knitscarf', 'plaidscarf', 'bandana', 'furcollar', 'silkscarf',
+  'bowtie', 'bell', 'pearls', 'medal', 'tie',
+  'glasses', 'sunglasses', 'heartglasses', 'starstickers',
+  'book', 'balloon', 'icecream', 'wand', 'bouquet', 'flag',
 ]);
 
 function petal5(cx: number, cy: number, r: number, fill: string, center = '#f8d77e') {
@@ -139,8 +146,19 @@ function ScarfShape({ fill, tail, pattern }: { fill: string; tail: string; patte
 
 function StickerItem({ id, pet }: { id: string; pet: PetDef }) {
   const slot = OUTFITS.find((o) => o.id === id)?.slot;
-  const sx = slot === 'neck' ? pet.nw ?? pet.w : pet.w;
-  const x0 = slot === 'neck' ? pet.nx ?? 100 : pet.hx ?? 100;
+  const sx = slot === 'neck' ? pet.nw ?? pet.w : slot === 'face' ? pet.fw ?? pet.w : pet.w;
+  const x0 = slot === 'neck' ? pet.nx ?? 100 : slot === 'face' ? pet.ex ?? 100 : pet.hx ?? 100;
+  const [hx, hy] = pet.hold ?? [150, 152];
+  const hold = `translate(${hx} ${hy})`;
+  const star = (cx: number, cy: number, r: number) => {
+    const pts: string[] = [];
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const rr = i % 2 ? r * 0.48 : r;
+      pts.push(`${(cx + rr * Math.cos(a)).toFixed(1)},${(cy + rr * Math.sin(a)).toFixed(1)}`);
+    }
+    return pts.join(' ');
+  };
   const at = (y: number) => `translate(${x0} ${y}) scale(${sx}) translate(-100 0)`;
   const t = pet.top;
   const n = pet.neck;
@@ -332,6 +350,150 @@ function StickerItem({ id, pet }: { id: string; pet: PetDef }) {
           ))}
           <path d="M100 -40 L88 -50 L96 -40 L84 -40 L96 -36 L100 -30 L104 -36 L116 -40 L104 -40 L112 -50 Z" fill="#a8d99c" {...ln} strokeWidth={2} />
           <path d="M100 -44 v-8" stroke={OL} strokeWidth="3" strokeLinecap="round" />
+        </g>
+      );
+    case 'bowtie':
+      return (
+        <g transform={at(n - 4)}>
+          <path d="M100 6 Q86 -8 76 -4 Q72 6 76 16 Q86 20 100 6 Z" fill="#a9b8ef" {...ln} />
+          <path d="M100 6 Q114 -8 124 -4 Q128 6 124 16 Q114 20 100 6 Z" fill="#a9b8ef" {...ln} />
+          <circle cx="100" cy="6" r="5.5" fill="#8fa1e6" {...ln} strokeWidth={2} />
+          <circle cx="84" cy="2" r="1.8" fill="#fff" />
+          <circle cx="116" cy="10" r="1.8" fill="#fff" />
+          <circle cx="86" cy="12" r="1.5" fill="#fff" />
+        </g>
+      );
+    case 'bell':
+      return (
+        <g transform={at(n - 8)}>
+          <path d="M60 -2 Q100 16 140 -2" fill="none" stroke={OL} strokeWidth="9" strokeLinecap="round" />
+          <path d="M60 -2 Q100 16 140 -2" fill="none" stroke="#f1a1a1" strokeWidth="5.5" strokeLinecap="round" />
+          <circle cx="100" cy="19" r="11" fill="#f8db86" {...ln} />
+          <path d="M90 17 h20" stroke={OL} strokeWidth="2" strokeLinecap="round" />
+          <circle cx="100" cy="23" r="2.4" fill={OL} />
+          <path d="M100 25 v4" stroke={OL} strokeWidth="2" strokeLinecap="round" />
+          <path d="M94 12 q3 -2 5 -1" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" />
+        </g>
+      );
+    case 'pearls':
+      return (
+        <g transform={at(n - 8)}>
+          {Array.from({ length: 11 }, (_, i) => {
+            const a = Math.PI * (0.15 + (0.7 * i) / 10);
+            return <circle key={i} cx={100 - 44 * Math.cos(a)} cy={-4 + 20 * Math.sin(a)} r="5.2" fill="#fffaf2" {...ln} strokeWidth={1.8} />;
+          })}
+          <circle cx="100" cy="20" r="6.5" fill="#fbe0ea" {...ln} strokeWidth={1.8} />
+        </g>
+      );
+    case 'medal':
+      return (
+        <g transform={at(n - 10)}>
+          <path d="M78 -4 L95 24 L105 24 L122 -4 L111 -4 L100 14 L89 -4 Z" fill="#a9c4f0" {...ln} strokeWidth={2.2} />
+          <circle cx="100" cy="33" r="13" fill="#f8db86" {...ln} />
+          <polygon points={star(100, 33, 7)} fill="#fff3c4" {...ln} strokeWidth={1.4} />
+        </g>
+      );
+    case 'tie':
+      return (
+        <g transform={at(n - 6)}>
+          <path d="M92 0 h16 l-3 10 h-10 z" fill="#8fa1e6" {...ln} strokeWidth={2.2} />
+          <path d="M95 10 h10 l6 30 l-11 10 l-11 -10 z" fill="#a9b8ef" {...ln} />
+          <path d="M97 18 l10 6 M95 30 l13 7" stroke="#f6d78a" strokeWidth="3" strokeLinecap="round" />
+        </g>
+      );
+    case 'glasses':
+      return (
+        <g transform={at(e)}>
+          <circle cx="78" cy="0" r="15" fill="rgba(255,255,255,0.35)" stroke={OL} strokeWidth="5" />
+          <circle cx="122" cy="0" r="15" fill="rgba(255,255,255,0.35)" stroke={OL} strokeWidth="5" />
+          <circle cx="78" cy="0" r="15" fill="none" stroke="#d6a77f" strokeWidth="2.2" />
+          <circle cx="122" cy="0" r="15" fill="none" stroke="#d6a77f" strokeWidth="2.2" />
+          <path d="M93 0 Q100 -6 107 0" fill="none" stroke={OL} strokeWidth="4" strokeLinecap="round" />
+          <path d="M70 -6 q4 -4 9 -4 M114 -6 q4 -4 9 -4" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" />
+        </g>
+      );
+    case 'sunglasses':
+      return (
+        <g transform={at(e)}>
+          <path d="M62 -9 h32 v8 q0 13 -16 13 q-16 0 -16 -13 Z M106 -9 h32 v8 q0 13 -16 13 q-16 0 -16 -13 Z" fill="#6f6a86" fillOpacity="0.92" {...ln} />
+          <path d="M94 -6 h12" stroke={OL} strokeWidth="4" strokeLinecap="round" />
+          <path d="M67 -4 l9 0 M111 -4 l9 0" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" opacity="0.75" />
+        </g>
+      );
+    case 'heartglasses': {
+      const heart = (cx: number) => `M${cx} 9 C${cx - 15} -1 ${cx - 13} -13 ${cx - 6} -13 C${cx - 3} -13 ${cx} -10 ${cx} -8 C${cx} -10 ${cx + 3} -13 ${cx + 6} -13 C${cx + 13} -13 ${cx + 15} -1 ${cx} 9 Z`;
+      return (
+        <g transform={at(e)}>
+          <path d={heart(78)} fill="#f7a8bd" fillOpacity="0.7" {...ln} />
+          <path d={heart(122)} fill="#f7a8bd" fillOpacity="0.7" {...ln} />
+          <path d="M91 -5 q9 -5 18 0" fill="none" stroke={OL} strokeWidth="3" strokeLinecap="round" />
+          <path d="M70 -6 q2 -3 5 -3 M114 -6 q2 -3 5 -3" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" />
+        </g>
+      );
+    }
+    case 'starstickers':
+      return (
+        <g transform={at(e + 14)}>
+          <polygon points={star(64, 0, 8)} fill="#f8dc8a" {...ln} strokeWidth={1.8} />
+          <polygon points={star(136, 0, 8)} fill="#f8dc8a" {...ln} strokeWidth={1.8} />
+          <circle cx="74" cy="-8" r="1.8" fill="#f8dc8a" />
+          <circle cx="126" cy="-8" r="1.8" fill="#f8dc8a" />
+        </g>
+      );
+    case 'book':
+      return (
+        <g transform={`${hold} rotate(-12)`}>
+          <rect x="-18" y="-24" width="36" height="44" rx="4" fill="#a3d6b4" {...ln} />
+          <rect x="-14" y="-20" width="28" height="36" rx="2" fill="#fffaf0" {...ln} strokeWidth={1.8} />
+          <path d="M-8 -10 h16 M-8 -2 h16 M-8 6 h10" stroke="#a8cdb4" strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M6 -24 v14 l4 -3 4 3 v-14" fill="#f2a3a3" {...ln} strokeWidth={1.6} />
+        </g>
+      );
+    case 'balloon':
+      return (
+        <g transform={hold}>
+          <path d="M0 0 Q8 -34 38 -58" fill="none" stroke={OL} strokeWidth="2" strokeLinecap="round" />
+          <ellipse cx="44" cy="-82" rx="20" ry="24" fill="#f4a3a8" {...ln} />
+          <path d="M40 -58 l4 -6 l4 6 z" fill="#ee9096" {...ln} strokeWidth={1.6} />
+          <ellipse cx="36" cy="-90" rx="5" ry="8" fill="#fff" opacity="0.6" />
+        </g>
+      );
+    case 'icecream':
+      return (
+        <g transform={`${hold} rotate(10)`}>
+          <path d="M-12 -8 L0 26 L12 -8 Z" fill="#f0cf96" {...ln} />
+          <path d="M-8 0 l14 8 M-10 -6 l18 10" stroke="#d4ab6c" strokeWidth="1.6" strokeLinecap="round" />
+          <circle cx="0" cy="-14" r="13" fill="#fbc8d6" {...ln} />
+          <circle cx="-6" cy="-28" r="10" fill="#b6e4cf" {...ln} />
+          <circle cx="6" cy="-28" r="10" fill="#fff1bd" {...ln} />
+          <circle cx="4" cy="-40" r="4" fill="#f09a9a" {...ln} strokeWidth={1.6} />
+        </g>
+      );
+    case 'wand':
+      return (
+        <g transform={`${hold} rotate(30)`}>
+          <rect x="-3.5" y="-40" width="7" height="56" rx="3.5" fill="#b5a6e0" {...ln} />
+          <polygon points={star(0, -50, 15)} fill="#f8dc8a" {...ln} />
+          <circle cx="14" cy="-66" r="2" fill="#f8dc8a" />
+          <circle cx="-14" cy="-64" r="1.6" fill="#f8dc8a" />
+        </g>
+      );
+    case 'bouquet':
+      return (
+        <g transform={hold}>
+          <path d="M0 -6 v-16 M-8 -8 l-6 -14 M8 -8 l6 -14" stroke="#8fc98a" strokeWidth="3" strokeLinecap="round" />
+          <path d="M-15 -8 L0 26 L15 -8 Q0 -2 -15 -8 Z" fill="#b5d8f4" {...ln} />
+          {petal5(0, -26, 9, '#f7b6c6')}
+          {petal5(-14, -22, 7, '#fbe3a1')}
+          {petal5(14, -22, 7, '#c9b8ee')}
+        </g>
+      );
+    case 'flag':
+      return (
+        <g transform={`${hold} rotate(8)`}>
+          <rect x="-2.5" y="-60" width="5" height="74" rx="2.5" fill="#d2ad88" {...ln} strokeWidth={2} />
+          <path d="M2 -58 L40 -46 L2 -32 Z" fill="#f8dc8a" {...ln} />
+          <polygon points={star(16, -45, 5)} fill="#f2a3a3" {...ln} strokeWidth={1.2} />
         </g>
       );
     case 'scarf':
@@ -1051,8 +1213,18 @@ export function PetArt({
   const [ix, iy, iw, ih] = def.img ?? [10, 10, 180, 180];
   const href = PET_IMG(def.id);
   const outfitIds = SLOT_ORDER.map((s) => equipped?.[s]).filter((x): x is string => !!x);
-  const front = def.front ?? [];
   const img = <image href={href} x={ix} y={iy} width={iw} height={ih} preserveAspectRatio="none" />;
+  const has = (slot: Slot) => outfitIds.filter((id) => OUTFITS.find((o) => o.id === id)?.slot === slot);
+  const layer = (ids: string[]) =>
+    ids.map((id) => (
+      <g key={id} filter={`url(#${STICKER_ITEMS.has(id) ? 'grain' : 'ink'}-${uid})`}>
+        <WornOutfit id={id} def={def} uid={uid} />
+      </g>
+    ));
+  const neck = has('neck');
+  const hold = has('hold');
+  const limbs = def.limbs ?? [];
+  const chin = def.chin ?? def.jaw ?? [100, 120, 0];
   return (
     <svg
       className={bounce ? 'pet-art bounce' : 'pet-art'}
@@ -1063,33 +1235,56 @@ export function PetArt({
       aria-label={label ?? def.name}
     >
       <InkDefs uid={uid} />
+      <defs>
+        {/* 頭（下巴線以上）和手腳：疊回脖子配件上面，讓圍巾、項鍊在下巴下面、手的後面 */}
+        <clipPath id={`over-${uid}`}>
+          <polygon points={halfPlane(chin, -1)} />
+          {limbs.map(([cx, cy, rx, ry], i) => (
+            <ellipse key={i} cx={cx} cy={cy} rx={rx} ry={ry} />
+          ))}
+        </clipPath>
+        {def.grip && (
+          <clipPath id={`grip-${uid}`}>
+            <ellipse cx={def.grip[0]} cy={def.grip[1]} rx={def.grip[2]} ry={def.grip[3]} />
+          </clipPath>
+        )}
+      </defs>
       <ellipse cx="100" cy={def.id === 'fish' ? 192 : 194} rx="58" ry="7" fill="rgba(120,90,60,0.13)" />
       {img}
-      {equipped?.body && (
+      {neck.length > 0 && (
         <>
-          <defs>
-            <mask id={`mask-${uid}`} style={{ maskType: 'alpha' }} maskUnits="userSpaceOnUse" x="0" y="-40" width="200" height="240">
-              {img}
-            </mask>
-            <clipPath id={`front-${uid}`}>
-              {front.map(([cx, cy, rx, ry], i) => (
-                <ellipse key={i} cx={cx} cy={cy} rx={rx} ry={ry} />
-              ))}
-            </clipPath>
-          </defs>
-          <Clothing id={equipped.body} pet={def} uid={uid} />
-          {front.length > 0 && <g clipPath={`url(#front-${uid})`}>{img}</g>}
+          {layer(neck)}
+          <g clipPath={`url(#over-${uid})`}>{img}</g>
         </>
       )}
-      {outfitIds
-        .filter((id) => OUTFITS.find((o) => o.id === id)?.slot !== 'body')
-        .map((id) => (
-          <g key={id} filter={`url(#${STICKER_ITEMS.has(id) ? 'grain' : 'ink'}-${uid})`}>
-            <WornOutfit id={id} def={def} uid={uid} />
-          </g>
-        ))}
+      {layer(has('face'))}
+      {layer(has('head'))}
+      {hold.length > 0 && (
+        <>
+          {layer(hold)}
+          {def.grip && <g clipPath={`url(#grip-${uid})`}>{img}</g>}
+        </>
+      )}
     </svg>
   );
+}
+
+/** 一條直線（x, y, 角度）其中一側的大多邊形：side 1 是線的下方（法線方向），-1 是上方。 */
+function halfPlane([x, y, deg]: [number, number, number], side: 1 | -1): string {
+  const r = (deg * Math.PI) / 180;
+  const dx = Math.cos(r);
+  const dy = Math.sin(r);
+  const nx = -dy * side;
+  const ny = dx * side;
+  const far = 500;
+  return [
+    [x - dx * far, y - dy * far],
+    [x + dx * far, y + dy * far],
+    [x + dx * far + nx * far, y + dy * far + ny * far],
+    [x - dx * far + nx * far, y - dy * far + ny * far],
+  ]
+    .map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`)
+    .join(' ');
 }
 
 /** 單獨畫一件服裝（商店縮圖用），各自取景放大。 */
@@ -1117,7 +1312,7 @@ const THUMB_VIEW: Record<string, string> = {
   medal: '66 -18 68 68',
   tie: '70 -12 60 60',
   book: '-30 -32 60 60',
-  balloon: '-40 -110 90 120',
+  balloon: '-10 -110 90 120',
   icecream: '-30 -50 64 80',
   wand: '-32 -70 64 96',
   bouquet: '-28 -38 56 68',
