@@ -32,7 +32,7 @@ import * as account from './account.js';
 import type { SyncState } from './cloud.js';
 import { speak, speakLines, stopSpeaking } from './speech.js';
 import { ChapterJump, ChipRow, Icon, LETTERS, PageJump, Pagination, Practice, Segmented } from './ui.js';
-import { BACKGROUNDS, OUTFIT_COST, OUTFITS, OutfitThumb, PETS, PetArt, PetBackground, SLOT_LABEL } from './pets.js';
+import { BACKGROUNDS, OUTFIT_COST, OUTFITS, OutfitThumb, PETS, PetArt, PetBackground, SLOT_LABEL, canWear } from './pets.js';
 import type { Slot } from './pets.js';
 import { SecIcon } from './icons.js';
 
@@ -2478,9 +2478,11 @@ export default function App() {
           <span>{OUTFIT_COST} 點兌換</span>
         </button>
       );
+    const curTab = canWear(activePet, shopTab) ? shopTab : 'all';
+    const shopItems = OUTFITS.filter((o) => canWear(activePet, o.slot));
     const tabCount = (slot: string) =>
       slot === 'all'
-        ? `${OUTFITS.filter((o) => owned.has(o.id)).length + bgOwned.size}/${OUTFITS.length + BACKGROUNDS.length}`
+        ? `${shopItems.filter((o) => owned.has(o.id)).length + bgOwned.size}/${shopItems.length + BACKGROUNDS.length}`
         : slot === 'bg' ? `${bgOwned.size}/${BACKGROUNDS.length}` : `${OUTFITS.filter((o) => o.slot === slot && owned.has(o.id)).length}/${OUTFITS.filter((o) => o.slot === slot).length}`;
     const bgGrid = () => (
       <div className="bg-shop">
@@ -2525,9 +2527,7 @@ export default function App() {
                 <OutfitThumb id={o.id} size={60} />
               </div>
               <p className="outfit-name">{o.name}</p>
-              {o.slot === 'neck' && activePet.noNeck ? (
-                <p className="muted small outfit-note">{activePet.name}不能戴</p>
-              ) : has ? (
+              {has ? (
                 <button type="button" className={wearing ? 'btn sm on' : 'btn sm'} aria-pressed={wearing} onClick={() => toggleWear(o.id, o.slot)}>
                   {wearing ? (o.slot === 'hold' ? '拿著中' : '穿戴中') : o.slot === 'hold' ? '拿著' : '穿上'}
                 </button>
@@ -2618,13 +2618,13 @@ export default function App() {
               ['neck', '脖子'],
               ['hold', '手上道具'],
               ['bg', '背景'],
-            ].map(([id, label]) => (
+            ].filter(([id]) => canWear(activePet, id)).map(([id, label]) => (
               <button
                 key={id}
                 type="button"
                 role="tab"
-                aria-selected={shopTab === id}
-                className={shopTab === id ? 'shop-tab on' : 'shop-tab'}
+                aria-selected={curTab === id}
+                className={curTab === id ? 'shop-tab on' : 'shop-tab'}
                 onClick={() => {
                   setShopTab(id);
                   setBuying(null);
@@ -2635,9 +2635,9 @@ export default function App() {
               </button>
             ))}
           </div>
-          {shopTab === 'all' ? (
+          {curTab === 'all' ? (
             <div className="shop-panes">
-              {(['head', 'face', 'neck', 'hold'] as Slot[]).map((slot) => (
+              {(['head', 'face', 'neck', 'hold'] as Slot[]).filter((slot) => canWear(activePet, slot)).map((slot) => (
                 <section key={slot} className="shop-pane">
                   <h4>
                     {SHOP_PANES[slot]}

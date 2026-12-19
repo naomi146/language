@@ -13,7 +13,7 @@ import { initCloud, onSyncState } from './cloud.js';
 import * as account from './account.js';
 import { speak, speakLines, stopSpeaking } from './speech.js';
 import { ChapterJump, ChipRow, Icon, LETTERS, PageJump, Pagination, Practice, Segmented } from './ui.js';
-import { BACKGROUNDS, OUTFIT_COST, OUTFITS, OutfitThumb, PETS, PetArt, PetBackground } from './pets.js';
+import { BACKGROUNDS, OUTFIT_COST, OUTFITS, OutfitThumb, PETS, PetArt, PetBackground, canWear } from './pets.js';
 import { SecIcon } from './icons.js';
 const { useCallback, useEffect, useMemo, useRef, useState } = React;
 // ---------- 資料載入（分語分區 lazy fetch + 快取 + 下載進度） ----------
@@ -1794,8 +1794,10 @@ export default function App() {
             React.createElement("span", null,
                 OUTFIT_COST,
                 " \u9EDE\u514C\u63DB")));
+        const curTab = canWear(activePet, shopTab) ? shopTab : 'all';
+        const shopItems = OUTFITS.filter((o) => canWear(activePet, o.slot));
         const tabCount = (slot) => slot === 'all'
-            ? `${OUTFITS.filter((o) => owned.has(o.id)).length + bgOwned.size}/${OUTFITS.length + BACKGROUNDS.length}`
+            ? `${shopItems.filter((o) => owned.has(o.id)).length + bgOwned.size}/${shopItems.length + BACKGROUNDS.length}`
             : slot === 'bg' ? `${bgOwned.size}/${BACKGROUNDS.length}` : `${OUTFITS.filter((o) => o.slot === slot && owned.has(o.id)).length}/${OUTFITS.filter((o) => o.slot === slot).length}`;
         const bgGrid = () => (React.createElement("div", { className: "bg-shop" }, BACKGROUNDS.map((b) => {
             const has = bgOwned.has(b.id);
@@ -1815,9 +1817,7 @@ export default function App() {
                 React.createElement("div", { className: "outfit-art" },
                     React.createElement(OutfitThumb, { id: o.id, size: 60 })),
                 React.createElement("p", { className: "outfit-name" }, o.name),
-                o.slot === 'neck' && activePet.noNeck ? (React.createElement("p", { className: "muted small outfit-note" },
-                    activePet.name,
-                    "\u4E0D\u80FD\u6234")) : has ? (React.createElement("button", { type: "button", className: wearing ? 'btn sm on' : 'btn sm', "aria-pressed": wearing, onClick: () => toggleWear(o.id, o.slot) }, wearing ? (o.slot === 'hold' ? '拿著中' : '穿戴中') : o.slot === 'hold' ? '拿著' : '穿上')) : (buyButtons(o.id, () => buyOutfit(o.id)))));
+                has ? (React.createElement("button", { type: "button", className: wearing ? 'btn sm on' : 'btn sm', "aria-pressed": wearing, onClick: () => toggleWear(o.id, o.slot) }, wearing ? (o.slot === 'hold' ? '拿著中' : '穿戴中') : o.slot === 'hold' ? '拿著' : '穿上')) : (buyButtons(o.id, () => buyOutfit(o.id)))));
         })));
         return (React.createElement("div", { className: "pets" },
             React.createElement("section", { className: "pet-stage" },
@@ -1884,14 +1884,14 @@ export default function App() {
                     ['neck', '脖子'],
                     ['hold', '手上道具'],
                     ['bg', '背景'],
-                ].map(([id, label]) => (React.createElement("button", { key: id, type: "button", role: "tab", "aria-selected": shopTab === id, className: shopTab === id ? 'shop-tab on' : 'shop-tab', onClick: () => {
+                ].filter(([id]) => canWear(activePet, id)).map(([id, label]) => (React.createElement("button", { key: id, type: "button", role: "tab", "aria-selected": curTab === id, className: curTab === id ? 'shop-tab on' : 'shop-tab', onClick: () => {
                         setShopTab(id);
                         setBuying(null);
                     } },
                     label,
                     React.createElement("span", { className: "chip-n" }, tabCount(id)))))),
-                shopTab === 'all' ? (React.createElement("div", { className: "shop-panes" },
-                    ['head', 'face', 'neck', 'hold'].map((slot) => (React.createElement("section", { key: slot, className: "shop-pane" },
+                curTab === 'all' ? (React.createElement("div", { className: "shop-panes" },
+                    ['head', 'face', 'neck', 'hold'].filter((slot) => canWear(activePet, slot)).map((slot) => (React.createElement("section", { key: slot, className: "shop-pane" },
                         React.createElement("h4", null,
                             SHOP_PANES[slot],
                             React.createElement("span", { className: "chip-n" }, tabCount(slot))),
