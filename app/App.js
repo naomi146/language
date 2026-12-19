@@ -424,7 +424,7 @@ export default function App() {
             }));
             const nextPoints = points + 1;
             setPetBounce((n) => n + 1);
-            if (nextPoints > 0 && nextPoints % OUTFIT_COST === 0)
+            if (OUTFIT_COST > 0 && nextPoints > 0 && nextPoints % OUTFIT_COST === 0)
                 toast(`${activePet.name}：點數 ${nextPoints}，可以兌換新服裝了！`, true);
             else
                 toast(`+1 點　${activePet.name}好開心（共 ${nextPoints} 點）`, true);
@@ -1754,7 +1754,7 @@ export default function App() {
     const renderPets = () => {
         const owned = new Set(pets.owned[activePet.id] ?? []);
         const bgOwned = new Set(['default', ...pets.bgOwned]);
-        const toNext = OUTFIT_COST - (points % OUTFIT_COST);
+        const toNext = OUTFIT_COST ? OUTFIT_COST - (points % OUTFIT_COST) : 0;
         const canBuy = points >= OUTFIT_COST;
         const buyOutfit = (id) => {
             if (points < OUTFIT_COST)
@@ -1815,7 +1815,9 @@ export default function App() {
                 React.createElement("div", { className: "outfit-art" },
                     React.createElement(OutfitThumb, { id: o.id, size: 60 })),
                 React.createElement("p", { className: "outfit-name" }, o.name),
-                has ? (React.createElement("button", { type: "button", className: wearing ? 'btn sm on' : 'btn sm', "aria-pressed": wearing, onClick: () => toggleWear(o.id, o.slot) }, wearing ? (o.slot === 'hold' ? '拿著中' : '穿戴中') : o.slot === 'hold' ? '拿著' : '穿上')) : (buyButtons(o.id, () => buyOutfit(o.id)))));
+                o.slot === 'neck' && activePet.noNeck ? (React.createElement("p", { className: "muted small outfit-note" },
+                    activePet.name,
+                    "\u4E0D\u80FD\u6234")) : has ? (React.createElement("button", { type: "button", className: wearing ? 'btn sm on' : 'btn sm', "aria-pressed": wearing, onClick: () => toggleWear(o.id, o.slot) }, wearing ? (o.slot === 'hold' ? '拿著中' : '穿戴中') : o.slot === 'hold' ? '拿著' : '穿上')) : (buyButtons(o.id, () => buyOutfit(o.id)))));
         })));
         return (React.createElement("div", { className: "pets" },
             React.createElement("section", { className: "pet-stage" },
@@ -1830,7 +1832,7 @@ export default function App() {
                         React.createElement("span", null, "\u9EDE\u53EF\u7528")),
                     React.createElement("div", { className: "bar big" },
                         React.createElement("div", { className: "bar-fill gold", style: { width: `${canBuy ? 100 : ((points % OUTFIT_COST) / OUTFIT_COST) * 100}%` } })),
-                    React.createElement("p", { className: "small" }, canBuy ? `可以兌換 ${Math.floor(points / OUTFIT_COST)} 樣東西！` : `還差 ${toNext} 點就能兌換下一樣（做一份測驗得 ${QUIZ_POINTS} 點）。`),
+                    React.createElement("p", { className: "small" }, OUTFIT_COST === 0 ? '測試版：兌換不扣點數。' : canBuy ? `可以兌換 ${Math.floor(points / OUTFIT_COST)} 樣東西！` : `還差 ${toNext} 點就能兌換下一樣（做一份測驗得 ${QUIZ_POINTS} 點）。`),
                     React.createElement("p", { className: "muted small" },
                         "\u5B8C\u6210\u4E00\u500B\u5B78\u7FD2\u55AE\u5143\uFF08\u55AE\u5B57\u6A19\u8A18\u5DF2\u5B78\u6703\uFF0C\u6216\u6587\u6CD5\u3001\u807D\u529B\u3001\u95B1\u8B80\u3001\u5F71\u7247\u3001\u5C0F\u8AAA\u7AE0\u7BC0\u5B8C\u6210\uFF09\u5F97 1 \u9EDE\uFF0C\u6BCF\u505A\u5B8C\u4E00\u4EFD\u6E2C\u9A57\u5F97 ",
                         QUIZ_POINTS,

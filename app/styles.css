@@ -955,3 +955,5 @@ p { margin: 0; }
 .acct-form input:focus { outline: none; border-color: var(--ac); box-shadow: 0 0 0 3px var(--ac-soft); }
 .acct-form .btn { justify-self: start; }
 .acct-msg { margin-top: 10px; }
+
+.outfit-note { margin: 0; text-align: center; }

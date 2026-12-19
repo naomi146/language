@@ -2,7 +2,7 @@
 // 每完成一個學習單元（單字、文法、聽力、閱讀、影片、小說章節標記完成）得 1 點，
 // 每套服裝 60 點。服裝分三個部位：頭上（head）、臉上（face）、脖子（neck），各穿一件。
 
-export const OUTFIT_COST = 60;
+export const OUTFIT_COST: number = 60;
 
 export interface PetDef {
   id: string;
@@ -37,18 +37,27 @@ export interface PetDef {
   grip?: [number, number, number, number];
   /** 下巴線（預設同 jaw）：脖子配件只露出這條線以下 */
   chin?: [number, number, number];
+  /** 頭的範圍（橢圓 cx, cy, rx, ry, 旋轉角度）：畫在脖子配件前面 */
+  head?: [number, number, number, number, number];
+  /** 耳朵：戴耳機、耳罩時畫在前面 */
+  ears?: [number, number, number, number][];
+  /** 不能戴脖子配件 */
+  noNeck?: boolean;
+  /** 個別道具在這隻寵物身上的微調（頭的座標系，x、y） */
+  adj?: Record<string, [number, number]>;
 }
 
 export const PETS: PetDef[] = [
-  { id: 'bear', name: '熊熊', top: 44.2, eye: 105.2, neck: 147, w: 1.14, fw: 1.24, nw: 1.15, hx: 110.2, ex: 110.2, nx: 116, tilt: -13.7, hold: [152, 150], img: [17.8, 24.0, 164.4, 170.0], garment: { x: 114, y: 140, angle: -6, w: 124, h: 54 }, jaw: [116, 146, -13.7], limbs: [[40,150,12,14],[151,150,21,13],[60,170,18,18],[160,175,18,18]], grip: [151,150,21,13] },
-  { id: 'rabbit', name: '兔子', top: 59, eye: 105.3, neck: 141.8, w: 1.0, fw: 1.28, nw: 1.0, hx: 87.1, ex: 87.1, nx: 83.4, tilt: 9.7, hold: [106, 150], img: [14.5, -2.0, 171.0, 196.0], garment: { x: 86, y: 136, angle: 4, w: 106, h: 56 }, jaw: [84, 142, 9.7], limbs: [[68,152,7,11],[104,148,10,8],[55,170,16,13],[112,175,18,15]], grip: [104,148,11,9] },
-  { id: 'cat', name: '貓咪', top: 44.2, eye: 97.7, neck: 133.6, w: 1.02, fw: 1.19, nw: 1.0, hx: 88.8, ex: 88.8, nx: 87.3, tilt: 4, hold: [94, 168], img: [7.0, 26.3, 186.0, 167.7], garment: { x: 90, y: 128, angle: 2, w: 122, h: 64 }, jaw: [87, 134, 4], limbs: [[55,180,16,10],[91,182,14,9],[140,168,22,20]], grip: [91,182,14,9] },
-  { id: 'dog', name: '狗狗', top: 48.6, eye: 105.1, neck: 135.9, w: 1.05, fw: 1.1, nw: 1.0, hx: 89.2, ex: 89.2, nx: 86.8, tilt: 7.3, hold: [96, 168], img: [7.0, 44.0, 186.0, 150.0], garment: { x: 90, y: 130, angle: 3, w: 128, h: 62 }, jaw: [87, 136, 7.3], limbs: [[60,180,16,10],[93,182,14,9],[138,172,22,18]], grip: [93,182,14,9] },
-  { id: 'fish', name: '小魚', top: 70, eye: 116.1, neck: 114, w: 0.8, fw: 0.95, nw: 1.0, hx: 60, ex: 48.1, nx: 98, tilt: -20, profile: true, hold: [102, 136], img: [7.0, 55.1, 186.0, 114.9], garment: { x: 97, y: 113, angle: -90, w: 104, h: 66 }, jaw: [97, 110, -82], limbs: [[96,124,22,17]], grip: [96,124,22,17] },
-  { id: 'otter', name: '海獺', top: 40, eye: 89, neck: 127.6, w: 0.97, fw: 1.19, nw: 1.05, hx: 82.2, ex: 82.2, nx: 79.1, tilt: 7.7, hold: [114, 140], img: [7.0, 34.9, 186.0, 159.1], garment: { x: 84, y: 122, angle: 3, w: 138, h: 70 }, jaw: [79, 128, 7.7], limbs: [[47,137,19,15],[103,142,22,13],[75,129,21,18],[36,168,17,18],[106,176,19,16]], grip: [103,142,22,13] },
-  { id: 'seal', name: '海豹', top: 88.4, eye: 135.9, neck: 157.4, w: 0.85, fw: 1.03, nw: 0.95, hx: 72.3, ex: 72.3, nx: 69.5, tilt: 12.3, hold: [128, 170], img: [7.0, 84.5, 186.0, 109.5], garment: { x: 108, y: 142, angle: -84, w: 100, h: 70 }, jaw: [112, 140, -78], limbs: [[25,166,15,12],[130,177,15,11]], grip: [130,177,15,11], chin: [70, 152, 12] },
-  { id: 'dino', name: '小恐龍', top: 20, eye: 74.6, neck: 115.6, w: 0.95, fw: 1.03, nw: 0.95, hx: 62.4, ex: 62.4, nx: 62.4, tilt: 0, hold: [108, 136], img: [8.5, -6.0, 183.1, 200.0], garment: { x: 74, y: 110, angle: -14, w: 132, h: 82 }, jaw: [64, 116, 0], limbs: [[52,136,12,12],[104,132,14,14],[40,166,14,18],[112,172,18,19]], grip: [104,132,14,14] },
-  { id: 'owl', name: '貓頭鷹', top: 8.8, eye: 72.8, neck: 113.1, w: 1.2, fw: 1.26, nw: 1.1, hx: 94.5, ex: 94.5, nx: 89.8, tilt: 11, hold: [156, 150], img: [8.1, -2.0, 183.9, 196.0], garment: { x: 94, y: 106, angle: -4, w: 172, h: 84 }, jaw: [90, 113, 11], limbs: [[30,136,20,36],[160,142,28,32],[66,181,14,7],[112,184,13,7]], grip: [160,150,18,18] },
+  { id: 'bear', name: '熊熊', top: 44.2, eye: 105.2, neck: 141, w: 1.14, fw: 1.24, nw: 1.2, hx: 110.2, ex: 110.2, nx: 114, tilt: -13.7, hold: [152, 150], img: [17.8, 24.0, 164.4, 170.0], garment: { x: 114, y: 140, angle: -6, w: 124, h: 54 }, jaw: [116, 146, -13.7], limbs: [[40,150,12,14],[151,150,21,13],[60,170,18,18],[160,175,18,18]], grip: [151,150,21,13], head: [100, 95, 80, 50, -12], ears: [[48,46,20,18],[140,30,20,18]], adj: { beanie: [0, 6], beret: [0, 5] } },
+  { id: 'rabbit', name: '兔子', top: 59, eye: 105.3, neck: 147, w: 1.0, fw: 1.28, nw: 1.0, hx: 87.1, ex: 87.1, nx: 83.4, tilt: 9.7, hold: [102, 158], img: [14.5, -2.0, 171.0, 196.0], garment: { x: 86, y: 136, angle: 4, w: 106, h: 56 }, jaw: [84, 142, 9.7], limbs: [[63,151,11,12],[104,152,9,11],[56,171,16,13],[113,175,18,15]], grip: [103,157,10,9], head: [84, 96, 68, 44, 8], ears: [[62,30,16,30],[118,40,18,28]] },
+  { id: 'cat', name: '貓咪', top: 44.2, eye: 97.7, neck: 135, w: 1.02, fw: 1.19, nw: 1.15, hx: 88.8, ex: 88.8, nx: 87.3, tilt: 4, hold: [95, 174], img: [7.0, 26.3, 186.0, 167.7], garment: { x: 90, y: 128, angle: 2, w: 122, h: 64 }, jaw: [87, 134, 4], limbs: [[55,180,16,10],[91,182,14,9],[140,168,22,20]], grip: [92,183,13,9], head: [90, 89, 68, 45, 3], ears: [[52,44,16,16],[132,44,16,16]] },
+  { id: 'dog', name: '狗狗', top: 48.6, eye: 105.1, neck: 138, w: 1.05, fw: 1.1, nw: 1.2, hx: 89.2, ex: 89.2, nx: 86.8, tilt: 7.3, hold: [90, 172], img: [7.0, 44.0, 186.0, 150.0], garment: { x: 90, y: 130, angle: 3, w: 128, h: 62 }, jaw: [87, 136, 7.3], limbs: [[60,178,16,12],[88,180,13,10],[138,172,22,18]], grip: [88,180,13,10], head: [90, 92, 86, 46, 6], ears: [[34,86,26,30],[150,96,26,32]] },
+  { id: 'fish', name: '小魚', top: 70, eye: 116.1, neck: 114, w: 0.8, fw: 0.95, nw: 1.0, hx: 60, ex: 48.1, nx: 98, tilt: -20, profile: true, hold: [94, 126], img: [7.0, 55.1, 186.0, 114.9], garment: { x: 97, y: 113, angle: -90, w: 104, h: 66 }, jaw: [97, 110, -82], limbs: [[96,124,22,17]], grip: [96,124,22,17], noNeck: true },
+  { id: 'otter', name: '海獺', top: 40, eye: 89, neck: 127.6, w: 0.97, fw: 1.19, nw: 1.05, hx: 82.2, ex: 82.2, nx: 79.1, tilt: 7.7, hold: [100, 142], img: [7.0, 34.9, 186.0, 159.1], garment: { x: 84, y: 122, angle: 3, w: 138, h: 70 }, jaw: [79, 128, 7.7], limbs: [[47,137,19,15],[103,142,22,13],[75,129,21,18],[36,168,17,18],[106,176,19,16]], grip: [103,142,22,13], noNeck: true, adj: { beanie: [0, 5] }, ears: [[40,52,12,12],[134,58,12,12]] },
+  { id: 'seal', name: '海豹', top: 88.4, eye: 135.9, neck: 157.4, w: 0.85, fw: 1.03, nw: 0.95, hx: 72.3, ex: 72.3, nx: 69.5, tilt: 12.3, hold: [118, 172], img: [7.0, 84.5, 186.0, 109.5], garment: { x: 108, y: 142, angle: -84, w: 100, h: 70 }, jaw: [112, 140, -78], limbs: [[25,166,15,12],[130,177,15,11]], grip: [128,177,15,11], chin: [70, 152, 12], noNeck: true },
+  { id: 'dino', name: '小恐龍', top: 20, eye: 74.6, neck: 120, w: 0.95, fw: 1.03, nw: 0.95, hx: 84, ex: 62.4, nx: 78, tilt: 0, hold: [94, 138], img: [8.5, -6.0, 183.1, 200.0], garment: { x: 74, y: 110, angle: -14, w: 132, h: 82 }, jaw: [64, 116, 0], limbs: [[52,136,12,12],[104,132,14,14],[40,166,14,18],[112,172,18,19]], grip: [100,134,16,15], head: [66, 70, 56, 48, 0] },
+  { id: 'owl', name: '貓頭鷹', top: 14.8, eye: 72.8, neck: 113.1, w: 1.2, fw: 1.26, nw: 1.1, hx: 100.5, ex: 94.5, nx: 89.8, tilt: 11, hold: [156, 150], img: [8.1, -2.0, 183.9, 196.0], garment: { x: 94, y: 106, angle: -4, w: 172, h: 84 }, jaw: [90, 113, 11], limbs: [[30,136,20,36],[160,142,28,32],[66,181,14,7],[112,184,13,7]], grip: [160,150,18,18], head: [102, 64, 80, 50, 10] },
+  { id: 'hedgehog', name: '刺蝟', top: 42, eye: 103.3, neck: 130, w: 1.05, fw: 1.11, nw: 0.95, hx: 83, ex: 83, nx: 80, tilt: 9.6, hold: [118, 148], img: [9.7, 26.0, 180.5, 168.0], garment: { x: 82, y: 124, angle: 4, w: 120, h: 70 }, jaw: [82, 128, 9.6], limbs: [[59,146,10,13],[118,149,11,12],[47,176,15,16],[126,180,15,15]], grip: [118,149,11,12], head: [84, 96, 64, 32, 10], ears: [[50,64,12,12],[136,84,12,12]] },
 ];
 
 export type Slot = 'head' | 'face' | 'neck' | 'hold' | 'body';
@@ -159,7 +168,8 @@ function StickerItem({ id, pet }: { id: string; pet: PetDef }) {
     }
     return pts.join(' ');
   };
-  const at = (y: number) => `translate(${x0} ${y}) scale(${sx}) translate(-100 0)`;
+  const [ax, ay] = pet.adj?.[id] ?? [0, 0];
+  const at = (y: number) => `translate(${x0 + ax} ${y + ay}) scale(${sx}) translate(-100 0)`;
   const t = pet.top;
   const n = pet.neck;
   const e = pet.eye;
@@ -211,11 +221,15 @@ function StickerItem({ id, pet }: { id: string; pet: PetDef }) {
     case 'wizard':
       return (
         <g transform={at(t)}>
-          <path d="M64 6 Q92 -16 108 -66 Q114 -66 116 -60 Q118 -24 138 6 Z" fill="#b5a6e0" {...ln} />
-          <ellipse cx="100" cy="8" rx="52" ry="11" fill="#a493d6" {...ln} />
-          <path d="M96 -22 l3 6 6 1 -4.5 4 1 6 -5.5 -3 -5.5 3 1 -6 -4.5 -4 6 -1z" fill="#f8dc8a" {...ln} strokeWidth={1.4} />
-          <circle cx="116" cy="-40" r="2.6" fill="#f8dc8a" />
-          <circle cx="84" cy="-6" r="2.2" fill="#f8dc8a" />
+          {/* 後半圈帽簷 → 帽身 → 前半圈帽簷，帽子才有立體感 */}
+          <ellipse cx="100" cy="6" rx="54" ry="12" fill="#9a88cf" {...ln} />
+          <path d="M70 6 Q84 -20 94 -44 Q100 -62 120 -70 Q110 -50 114 -30 Q120 -10 130 6 Z" fill="#b8a9e3" {...ln} />
+          <path d="M72 0 Q100 8 128 0 L130 6 Q100 14 70 6 Z" fill="#f4c4d4" {...ln} strokeWidth={2} />
+          <path d="M46 6 A54 12 0 0 0 154 6 Q130 10 100 10 Q70 10 46 6 Z" fill="#a896d8" {...ln} />
+          <polygon points={`${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => { const a = -Math.PI / 2 + (i * Math.PI) / 5; const r = i % 2 ? 3.2 : 7; return `${(100 + r * Math.cos(a)).toFixed(1)},${(-22 + r * Math.sin(a)).toFixed(1)}`; }).join(' ')}`} fill="#f8dc8a" {...ln} strokeWidth={1.4} />
+          <circle cx="112" cy="-44" r="2.4" fill="#f8dc8a" />
+          <circle cx="88" cy="-8" r="2" fill="#f8dc8a" />
+          <path d="M104 -52 q4 -6 10 -8" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" opacity="0.6" />
         </g>
       );
     case 'flowers':
@@ -1221,10 +1235,12 @@ export function PetArt({
         <WornOutfit id={id} def={def} uid={uid} />
       </g>
     ));
-  const neck = has('neck');
+  const neck = def.noNeck ? [] : has('neck');
   const hold = has('hold');
+  const headIds = has('head');
   const limbs = def.limbs ?? [];
   const chin = def.chin ?? def.jaw ?? [100, 120, 0];
+  const earItems = headIds.filter((id) => id === 'headphones' || id === 'earmuffs');
   return (
     <svg
       className={bounce ? 'pet-art bounce' : 'pet-art'}
@@ -1236,16 +1252,31 @@ export function PetArt({
     >
       <InkDefs uid={uid} />
       <defs>
-        {/* 頭（下巴線以上）和手腳：疊回脖子配件上面，讓圍巾、項鍊在下巴下面、手的後面 */}
+        {/* 頭和手腳：疊回脖子配件上面，讓圍巾、項鍊在下巴下面、手的後面 */}
         <clipPath id={`over-${uid}`}>
-          <polygon points={halfPlane(chin, -1)} />
+          {def.head ? (
+            <ellipse cx={def.head[0]} cy={def.head[1]} rx={def.head[2]} ry={def.head[3]} transform={`rotate(${def.head[4]} ${def.head[0]} ${def.head[1]})`} />
+          ) : (
+            <polygon points={halfPlane(chin, -1)} />
+          )}
           {limbs.map(([cx, cy, rx, ry], i) => (
             <ellipse key={i} cx={cx} cy={cy} rx={rx} ry={ry} />
           ))}
         </clipPath>
+        {/* 脖子配件只畫在身體上，不會凸出身體外 */}
+        <mask id={`sil-${uid}`} style={{ maskType: 'alpha' }} maskUnits="userSpaceOnUse" x="-40" y="-60" width="280" height="280">
+          {img}
+        </mask>
         {def.grip && (
           <clipPath id={`grip-${uid}`}>
             <ellipse cx={def.grip[0]} cy={def.grip[1]} rx={def.grip[2]} ry={def.grip[3]} />
+          </clipPath>
+        )}
+        {def.ears && (
+          <clipPath id={`ears-${uid}`}>
+            {def.ears.map(([cx, cy, rx, ry], i) => (
+              <ellipse key={i} cx={cx} cy={cy} rx={rx} ry={ry} />
+            ))}
           </clipPath>
         )}
       </defs>
@@ -1253,12 +1284,13 @@ export function PetArt({
       {img}
       {neck.length > 0 && (
         <>
-          {layer(neck)}
+          <g mask={`url(#sil-${uid})`}>{layer(neck)}</g>
           <g clipPath={`url(#over-${uid})`}>{img}</g>
         </>
       )}
       {layer(has('face'))}
-      {layer(has('head'))}
+      {layer(headIds)}
+      {earItems.length > 0 && def.ears && <g clipPath={`url(#ears-${uid})`}>{img}</g>}
       {hold.length > 0 && (
         <>
           {layer(hold)}

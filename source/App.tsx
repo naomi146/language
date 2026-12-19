@@ -503,7 +503,7 @@ export default function App() {
         );
         const nextPoints = points + 1;
         setPetBounce((n) => n + 1);
-        if (nextPoints > 0 && nextPoints % OUTFIT_COST === 0) toast(`${activePet.name}：點數 ${nextPoints}，可以兌換新服裝了！`, true);
+        if (OUTFIT_COST > 0 && nextPoints > 0 && nextPoints % OUTFIT_COST === 0) toast(`${activePet.name}：點數 ${nextPoints}，可以兌換新服裝了！`, true);
         else toast(`+1 點　${activePet.name}好開心（共 ${nextPoints} 點）`, true);
       }
     },
@@ -2432,7 +2432,7 @@ export default function App() {
   const renderPets = () => {
     const owned = new Set(pets.owned[activePet.id] ?? []);
     const bgOwned = new Set(['default', ...pets.bgOwned]);
-    const toNext = OUTFIT_COST - (points % OUTFIT_COST);
+    const toNext = OUTFIT_COST ? OUTFIT_COST - (points % OUTFIT_COST) : 0;
     const canBuy = points >= OUTFIT_COST;
     const buyOutfit = (id: string) => {
       if (points < OUTFIT_COST) return;
@@ -2525,7 +2525,9 @@ export default function App() {
                 <OutfitThumb id={o.id} size={60} />
               </div>
               <p className="outfit-name">{o.name}</p>
-              {has ? (
+              {o.slot === 'neck' && activePet.noNeck ? (
+                <p className="muted small outfit-note">{activePet.name}不能戴</p>
+              ) : has ? (
                 <button type="button" className={wearing ? 'btn sm on' : 'btn sm'} aria-pressed={wearing} onClick={() => toggleWear(o.id, o.slot)}>
                   {wearing ? (o.slot === 'hold' ? '拿著中' : '穿戴中') : o.slot === 'hold' ? '拿著' : '穿上'}
                 </button>
@@ -2555,7 +2557,7 @@ export default function App() {
               <div className="bar-fill gold" style={{ width: `${canBuy ? 100 : ((points % OUTFIT_COST) / OUTFIT_COST) * 100}%` }} />
             </div>
             <p className="small">
-              {canBuy ? `可以兌換 ${Math.floor(points / OUTFIT_COST)} 樣東西！` : `還差 ${toNext} 點就能兌換下一樣（做一份測驗得 ${QUIZ_POINTS} 點）。`}
+              {OUTFIT_COST === 0 ? '測試版：兌換不扣點數。' : canBuy ? `可以兌換 ${Math.floor(points / OUTFIT_COST)} 樣東西！` : `還差 ${toNext} 點就能兌換下一樣（做一份測驗得 ${QUIZ_POINTS} 點）。`}
             </p>
             <p className="muted small">
               完成一個學習單元（單字標記已學會，或文法、聽力、閱讀、影片、小說章節完成）得 1 點，每做完一份測驗得 {QUIZ_POINTS} 點；服裝、道具、背景每樣 {OUTFIT_COST} 點。目前完成 {unitsDone} 個單元、{quizResults.length} 份測驗，共得 {earned} 點，已花掉 {pets.spent} 點。
