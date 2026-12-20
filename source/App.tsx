@@ -2235,7 +2235,7 @@ export default function App() {
 
   const renderBackup = () => (
     <>
-    {renderAccount()}
+    {!(window as unknown as { LANG_SYNC_DISABLED?: boolean }).LANG_SYNC_DISABLED && renderAccount()}
     <div className="panel">
       <div className="panel-head">
         <div>

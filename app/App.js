@@ -1622,7 +1622,7 @@ export default function App() {
             acct.message && React.createElement("p", { className: "note" }, acct.message))),
         acctMsg && React.createElement("p", { className: "note acct-msg" }, acctMsg)));
     const renderBackup = () => (React.createElement(React.Fragment, null,
-        renderAccount(),
+        !window.LANG_SYNC_DISABLED && renderAccount(),
         React.createElement("div", { className: "panel" },
             React.createElement("div", { className: "panel-head" },
                 React.createElement("div", null,
