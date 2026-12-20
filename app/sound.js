@@ -35,6 +35,8 @@ export function saveSoundPref(p) {
 }
 // ---------- 音訊引擎 ----------
 let ctx = null;
+let master = null; // 所有聲音的總開關：離開畫面時先淡出再暫停，避免「啪」一聲
+let pauseTimer = null;
 let sfxGain = null;
 let bgmBus = null; // 音量
 let bgmFade = null; // 開關淡入淡出
@@ -61,10 +63,12 @@ function ensure() {
         return null;
     }
     const c = ctx;
+    master = c.createGain();
+    master.connect(c.destination);
     sfxGain = c.createGain();
-    sfxGain.connect(c.destination);
+    sfxGain.connect(master);
     bgmBus = c.createGain();
-    bgmBus.connect(c.destination);
+    bgmBus.connect(master);
     bgmFade = c.createGain();
     bgmFade.gain.value = 0;
     bgmFade.connect(bgmBus);
@@ -418,12 +422,46 @@ export function installSound() {
         if (hit && !hit.disabled)
             playClick();
     }, true);
-    document.addEventListener('visibilitychange', () => {
-        if (!ctx)
+    // 離開畫面（切到別的 App、鎖螢幕、關掉分頁）：先把音量在 0.12 秒內淡到 0 再暫停，
+    // 直接暫停會把正在響的音切斷，聽起來像突然「啪」一聲。回來時再慢慢淡入。
+    const fadeOut = () => {
+        if (!ctx || !master)
             return;
-        if (document.hidden)
-            void ctx.suspend();
-        else if (unlocked)
-            void ctx.resume();
-    });
+        const c = ctx;
+        const t = c.currentTime;
+        master.gain.cancelScheduledValues(t);
+        master.gain.setValueAtTime(master.gain.value, t);
+        master.gain.linearRampToValueAtTime(0, t + 0.12);
+        if (pauseTimer)
+            clearTimeout(pauseTimer);
+        pauseTimer = setTimeout(() => {
+            pauseTimer = null;
+            if (document.hidden && ctx)
+                void ctx.suspend();
+        }, 180);
+    };
+    const fadeIn = () => {
+        if (!ctx || !master || !unlocked)
+            return;
+        if (pauseTimer)
+            clearTimeout(pauseTimer);
+        pauseTimer = null;
+        const c = ctx;
+        void c.resume().then(() => {
+            if (!master)
+                return;
+            const t = c.currentTime;
+            master.gain.cancelScheduledValues(t);
+            master.gain.setValueAtTime(0, t);
+            master.gain.linearRampToValueAtTime(1, t + 0.6);
+        });
+    };
+    document.addEventListener('visibilitychange', () => (document.hidden ? fadeOut() : fadeIn()));
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        window.addEventListener('pagehide', fadeOut);
+        window.addEventListener('pageshow', () => {
+            if (!document.hidden)
+                fadeIn();
+        });
+    }
 }
