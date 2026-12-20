@@ -218,11 +218,11 @@ interface Track {
   play: (beat: number, time: number, spb: number, chord: number[]) => void;
 }
 
-const PIANO: Voice = { type: 'triangle', gain: 0.16, attack: 0.008, release: 1.6, partial: 0.08, cutoff: 2600 };
+const PIANO: Voice = { type: 'triangle', gain: 0.17, attack: 0.008, release: 1.6, partial: 0.05, cutoff: 2000 };
 const PAD: Voice = { type: 'sine', gain: 0.05, attack: 1.2, release: 2.2, detune: 7, cutoff: 1100, wet: 0.9 };
 const BASS: Voice = { type: 'sine', gain: 0.12, attack: 0.03, release: 0.9, cutoff: 500, wet: 0.2 };
 const EP: Voice = { type: 'sine', gain: 0.13, attack: 0.02, release: 1.8, detune: 5, partial: 0.04, cutoff: 1800 };
-const BOX: Voice = { type: 'sine', gain: 0.12, attack: 0.004, release: 2.4, partial: 0.18, cutoff: 5000, wet: 0.8 };
+const BOX: Voice = { type: 'sine', gain: 0.13, attack: 0.004, release: 2.4, partial: 0.1, cutoff: 3400, wet: 0.8 };
 
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 let lastMel = 0;
@@ -237,28 +237,49 @@ function melodyNote(scale: number[]): number {
   return lastMel;
 }
 
+/** 旋律動機：每 8 小節編一段 2 小節的句子，重複時稍微變化，聽起來像一首歌而不是亂彈 */
+const motif: { from: number; slots: (number | 0)[] } = { from: -1, slots: [] };
+function motifNote(scale: number[], beat: number, half: number, density: number): number | 0 {
+  const phrase = Math.floor(beat / 32);
+  if (motif.from !== phrase) {
+    motif.from = phrase;
+    lastMel = 0;
+    motif.slots = Array.from({ length: 16 }, (_, i) => (Math.random() < (i % 2 ? density * 0.6 : density) ? melodyNote(scale) : 0));
+    motif.slots[0] = motif.slots[0] || scale[Math.floor(scale.length / 2)];
+  }
+  const k = (beat % 8) * 2 + half;
+  const n = motif.slots[k];
+  // 第二次、第四次出現時改一兩個音
+  const varied = Math.floor(beat / 8) % 2 === 1 && Math.random() < 0.25;
+  if (!n) return 0;
+  if (!varied) return n;
+  const i = scale.indexOf(n);
+  return scale[Math.min(scale.length - 1, Math.max(0, i + (Math.random() < 0.5 ? -1 : 1)))];
+}
+
 const TRACK_DEFS: Track[] = [
   // 晨光散步：C 大調，鋼琴旋律 + 柔和鋪底
   {
-    bpm: 78,
+    bpm: 76,
     chords: [
-      [48, 55, 64, 71],
-      [45, 52, 60, 67],
-      [41, 48, 57, 64],
-      [43, 50, 59, 65],
+      [43, 50, 59, 66],
+      [40, 47, 55, 62],
+      [36, 43, 52, 59],
+      [38, 45, 54, 60],
     ],
-    scale: [72, 74, 76, 79, 81, 84, 86, 88],
+    scale: [62, 64, 67, 69, 71, 74, 76, 79],
     play(beat, t, spb, chord) {
       const b = beat % 4;
       if (b === 0) {
         chord.slice(1).forEach((m) => note(t, m, spb * 3.8, PAD));
-        note(t, chord[0] - 12, spb * 1.6, BASS);
+        note(t, chord[0], spb * 1.6, BASS);
       }
-      if (b === 2) note(t, chord[0] - 12, spb * 1.4, { ...BASS, gain: 0.08 });
-      for (const half of [0, 0.5]) {
-        if (Math.random() < (half ? 0.3 : 0.55)) note(t + half * spb, melodyNote(this.scale), spb * 0.6, PIANO);
+      if (b === 2) note(t, chord[0], spb * 1.4, { ...BASS, gain: 0.08 });
+      for (const half of [0, 1]) {
+        const m = motifNote(this.scale, beat, half, 0.55);
+        if (m) note(t + half * 0.5 * spb, m, spb * 0.7, PIANO);
       }
-      if (b === 1 || b === 3) note(t, chord[1 + (beat % 3)] + 12, spb * 0.5, { ...PIANO, gain: 0.06 });
+      if (b === 1 || b === 3) note(t, chord[1 + (beat % 3)], spb * 0.5, { ...PIANO, gain: 0.05 });
     },
   },
   // 雨天書房：A 小調，電鋼琴和弦 + 雨聲
@@ -290,20 +311,21 @@ const TRACK_DEFS: Track[] = [
       [43, 59, 62, 67, 71],
       [45, 61, 64, 69, 73],
     ],
-    scale: [86, 88, 90, 93, 95, 97],
+    scale: [74, 76, 78, 81, 83, 85, 86],
     play(beat, t, spb, chord) {
       const b = beat % 4;
       if (b === 0) {
         chord.slice(1, 4).forEach((m) => note(t, m - 12, spb * 3.6, { ...PAD, gain: 0.035 }));
         note(t, chord[0] - 12, spb * 3, { ...BASS, gain: 0.07 });
       }
-      const arp = chord.slice(1).map((m) => m + 12);
+      const arp = chord.slice(1);
       const seq = [0, 2, 1, 3, 2, 1, 3, 2];
       for (const half of [0, 0.5]) {
         const k = (b * 2 + (half ? 1 : 0)) % 8;
         if (Math.random() < 0.85) note(t + half * spb, arp[seq[k] % arp.length], spb * 0.5, BOX);
       }
-      if (b === 3 && Math.random() < 0.5) note(t + 0.5 * spb, melodyNote(this.scale), spb, { ...BOX, gain: 0.07 });
+      const m = motifNote(this.scale, beat, 0, 0.35);
+      if (m && b !== 0) note(t + 0.5 * spb, m, spb, { ...BOX, gain: 0.08 });
     },
   },
 ];
@@ -359,6 +381,7 @@ function startBgm(): void {
   nextBeat = c.currentTime + 0.15;
   beatIdx = 0;
   lastMel = 0;
+  motif.from = -1;
   if (playingTrack === 1) startRain();
   if (timer) clearInterval(timer);
   timer = setInterval(tick, 120);

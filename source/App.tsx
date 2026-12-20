@@ -2576,9 +2576,44 @@ export default function App() {
             <p className="small">
               {OUTFIT_COST === 0 ? '測試版：兌換不扣點數。' : canBuy ? `可以兌換 ${Math.floor(points / OUTFIT_COST)} 樣東西！` : `還差 ${toNext} 點就能兌換下一樣（做一份測驗得 ${QUIZ_POINTS} 點）。`}
             </p>
-            <p className="muted small">
-              完成一個學習單元（單字標記已學會，或文法、聽力、閱讀、影片、小說章節完成）得 1 點，每做完一份測驗得 {QUIZ_POINTS} 點；服裝、道具、背景每樣 {OUTFIT_COST} 點。目前完成 {unitsDone} 個單元、{quizResults.length} 份測驗，共得 {earned} 點，已花掉 {pets.spent} 點。
-            </p>
+            <div className="earn">
+              <p className="earn-title">怎麼得到點數</p>
+              <ul className="earn-rules">
+                <li>
+                  <span className="earn-pts plus">+1</span>
+                  <span>
+                    完成一個學習單元
+                    <small>單字標記學會，或完成文法、聽力、閱讀、影片、小說章節</small>
+                  </span>
+                </li>
+                <li>
+                  <span className="earn-pts plus">+{QUIZ_POINTS}</span>
+                  <span>做完一份測驗</span>
+                </li>
+                <li>
+                  <span className="earn-pts minus">{OUTFIT_COST === 0 ? 0 : `−${OUTFIT_COST}`}</span>
+                  <span>兌換一樣道具或背景</span>
+                </li>
+              </ul>
+              <dl className="earn-stats">
+                <div>
+                  <dt>完成單元</dt>
+                  <dd>{unitsDone}</dd>
+                </div>
+                <div>
+                  <dt>完成測驗</dt>
+                  <dd>{quizResults.length}</dd>
+                </div>
+                <div>
+                  <dt>共得</dt>
+                  <dd>{earned}</dd>
+                </div>
+                <div>
+                  <dt>已花掉</dt>
+                  <dd>{pets.spent}</dd>
+                </div>
+              </dl>
+            </div>
           </div>
         </section>
 

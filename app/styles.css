@@ -983,3 +983,24 @@ p { margin: 0; }
 .swatch.track { align-items: flex-start; padding: 9px 12px; }
 .swatch.track > span { display: grid; gap: 2px; }
 .swatch.track small { font-weight: 500; font-size: 12px; }
+
+/* ---------- 寵物頁：點數說明 ---------- */
+.earn { display: grid; gap: 10px; width: 100%; margin-top: 6px; padding-top: 12px; border-top: 1px dashed var(--line); text-align: left; }
+.earn-title { font-weight: 800; font-size: 13px; color: var(--ink-2); }
+.earn-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.earn-rules li { display: grid; grid-template-columns: 46px 1fr; align-items: start; gap: 10px; font-size: 14px; font-weight: 700; line-height: 1.35; }
+.earn-rules li > span:last-child { display: grid; gap: 2px; padding-top: 2px; }
+.earn-rules small { font-weight: 500; font-size: 12px; color: var(--ink-2); }
+.earn-pts {
+  display: inline-grid; place-items: center; min-height: 26px; padding: 0 6px; border-radius: 8px;
+  font-weight: 900; font-size: 13px; font-variant-numeric: tabular-nums;
+}
+.earn-pts.plus { background: var(--ac-soft); color: var(--ac-text); }
+.earn-pts.minus { background: light-dark(#f3ece4, #3a332c); color: light-dark(#8a6a4f, #e2c9b0); }
+.earn-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 2px 0 0; }
+.earn-stats > div { display: grid; gap: 2px; padding: 8px 4px; border-radius: 10px; background: var(--surface-2); text-align: center; }
+.earn-stats dt { font-size: 11.5px; color: var(--ink-2); font-weight: 600; }
+.earn-stats dd { margin: 0; font-size: 18px; font-weight: 900; font-variant-numeric: tabular-nums; }
+@media (max-width: 380px) {
+  .earn-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
