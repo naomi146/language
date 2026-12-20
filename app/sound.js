@@ -37,6 +37,7 @@ export function saveSoundPref(p) {
 let ctx = null;
 let master = null; // 所有聲音的總開關：離開畫面時先淡出再暫停，避免「啪」一聲
 let pauseTimer = null;
+let hiddenNow = false;
 let sfxGain = null;
 let bgmBus = null; // 音量
 let bgmFade = null; // 開關淡入淡出
@@ -120,7 +121,7 @@ export function applySoundPref(p) {
     syncBgm();
 }
 function syncBgm() {
-    if (!unlocked || !ctx)
+    if (!unlocked || !ctx || hiddenNow)
         return;
     if (pref.bgm && pref.bgmVol > 0)
         startBgm();
@@ -129,7 +130,7 @@ function syncBgm() {
 }
 // ---------- 點擊音效 ----------
 export function playClick(kind = 'tap') {
-    if (!pref.sfx || pref.sfxVol <= 0)
+    if (!pref.sfx || pref.sfxVol <= 0 || hiddenNow)
         return;
     const c = ensure();
     if (!c || !sfxGain)
@@ -394,14 +395,14 @@ function stopBgm(quick) {
     }
 }
 function tick() {
-    if (!ctx || playingTrack < 0)
+    if (!ctx || playingTrack < 0 || hiddenNow)
         return;
     const tr = TRACK_DEFS[playingTrack];
     const spb = 60 / tr.bpm;
     // 分頁在背景時 timer 會變慢：落後太多就跳到現在，避免一次擠出一堆音
     if (nextBeat < ctx.currentTime - 0.5)
         nextBeat = ctx.currentTime + 0.05;
-    while (nextBeat < ctx.currentTime + 0.6) {
+    while (nextBeat < ctx.currentTime + 0.35) {
         const chord = tr.chords[Math.floor(beatIdx / 4) % tr.chords.length];
         tr.play(beatIdx, nextBeat, spb, chord);
         nextBeat += spb;
@@ -427,20 +428,24 @@ export function installSound() {
     const fadeOut = () => {
         if (!ctx || !master)
             return;
+        hiddenNow = true;
         const c = ctx;
         const t = c.currentTime;
+        // 先停止編曲，不再排新的音；已經排好的音隨音量一起淡掉
+        stopBgm(true);
         master.gain.cancelScheduledValues(t);
         master.gain.setValueAtTime(master.gain.value, t);
-        master.gain.linearRampToValueAtTime(0, t + 0.12);
+        master.gain.linearRampToValueAtTime(0, t + 0.06);
         if (pauseTimer)
             clearTimeout(pauseTimer);
         pauseTimer = setTimeout(() => {
             pauseTimer = null;
-            if (document.hidden && ctx)
+            if (hiddenNow && ctx)
                 void ctx.suspend();
-        }, 180);
+        }, 120);
     };
     const fadeIn = () => {
+        hiddenNow = false;
         if (!ctx || !master || !unlocked)
             return;
         if (pauseTimer)
@@ -454,11 +459,14 @@ export function installSound() {
             master.gain.cancelScheduledValues(t);
             master.gain.setValueAtTime(0, t);
             master.gain.linearRampToValueAtTime(1, t + 0.6);
+            syncBgm();
         });
     };
     document.addEventListener('visibilitychange', () => (document.hidden ? fadeOut() : fadeIn()));
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
         window.addEventListener('pagehide', fadeOut);
+        window.addEventListener('beforeunload', fadeOut);
+        document.addEventListener('freeze', fadeOut);
         window.addEventListener('pageshow', () => {
             if (!document.hidden)
                 fadeIn();
