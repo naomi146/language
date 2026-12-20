@@ -331,23 +331,33 @@ export default function App() {
         return () => clearTimeout(t);
     }, [ensureLoaded]);
     useEffect(() => setQuizLevel('all'), [lang]);
-    // 每個語言＋學習區記住自己的篩選、頁碼、小說位置：切到別的分頁再回來時接著看
     const viewNow = useRef({ filters, page, bookIdx, chapterIdx });
     viewNow.current = { filters, page, bookIdx, chapterIdx };
-    const viewMem = useRef({});
-    const viewKey = useRef(`${lang}-${section}`);
-    // 切語言/學習區：換成該區上次的篩選與頁碼，收起展開、測驗，停止朗讀
+    const viewMem = useRef(readJson('la-view', {}));
+    const viewKey = useRef('');
+    // 頁碼、篩選一有變動就記下來（切換學習區的那一次不算，避免把上一區的頁碼記到新區）
     useEffect(() => {
         const key = `${lang}-${section}`;
         if (viewKey.current !== key)
+            return;
+        viewMem.current[key] = { filters, page, bookIdx, chapterIdx };
+        writeJson('la-view', viewMem.current);
+    }, [filters, page, bookIdx, chapterIdx, lang, section]);
+    // 切語言/學習區：換成該區上次的篩選與頁碼，收起展開、測驗，停止朗讀
+    useEffect(() => {
+        const key = `${lang}-${section}`;
+        if (viewKey.current && viewKey.current !== key) {
             viewMem.current[viewKey.current] = viewNow.current;
+            writeJson('la-view', viewMem.current);
+        }
         viewKey.current = key;
         const saved = viewMem.current[key];
-        setFilters(saved?.filters ?? EMPTY_FILTERS);
-        setPage(saved?.page ?? 1);
+        const num = (v, d) => (typeof v === 'number' && v >= 0 && isFinite(v) ? Math.floor(v) : d);
+        setFilters(saved?.filters && typeof saved.filters === 'object' ? { ...EMPTY_FILTERS, ...saved.filters } : EMPTY_FILTERS);
+        setPage(Math.max(1, num(saved?.page, 1)));
         setExpandedKey(null);
-        setBookIdx(saved?.bookIdx ?? 0);
-        setChapterIdx(saved?.chapterIdx ?? 0);
+        setBookIdx(num(saved?.bookIdx, 0));
+        setChapterIdx(num(saved?.chapterIdx, 0));
         setQuiz(null);
         setFiltersOpen(false);
         setPlayingKey(null);
